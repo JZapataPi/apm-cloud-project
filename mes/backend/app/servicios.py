@@ -1,0 +1,435 @@
+"""Reglas de negocio del MES y del ERP ligero.
+
+Las funciones reciben una sesión de SQLAlchemy y no hacen commit: el que llama
+decide cuándo confirmar, de modo que una operación y su auditoría quedan en la
+misma transacción.
+"""
+import json
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .models import (
+    Auditoria,
+    Consumo,
+    Despacho,
+    EventoLote,
+    LoteMaterial,
+    OrdenProduccion,
+    Pedido,
+    RecetaIngrediente,
+    RecetaMaestra,
+    RecetaParametro,
+    Referencia,
+)
+
+LITROS_MIN, LITROS_MAX = 480.0, 550.0
+VIDA_UTIL_YOGUR_DIAS = 21
+
+# Límites de liberación (documento de recetas y lotes, secciones 8.1 y 8.3)
+TEMP_PASTEURIZACION_MIN = 85.0
+PH_MIN, PH_MAX = 4.4, 4.6
+ACIDEZ_MIN, ACIDEZ_MAX = 80.0, 90.0
+TEMP_ENVASADO_MAX = 20.0
+
+
+class ErrorNegocio(Exception):
+    """Regla de negocio incumplida; el mensaje se muestra al usuario."""
+
+
+def auditar(db: Session, usuario: str, entidad: str, entidad_id, accion: str, antes="", despues="", motivo=""):
+    db.add(Auditoria(usuario=usuario, entidad=entidad, entidad_id=str(entidad_id), accion=accion,
+                     antes=str(antes), despues=str(despues), motivo=motivo))
+
+
+# ---------------------------------------------------------------- Recetas
+
+
+def receta_aprobada(db: Session, referencia_id: int) -> RecetaMaestra | None:
+    return db.scalar(select(RecetaMaestra).where(
+        RecetaMaestra.referencia_id == referencia_id, RecetaMaestra.estado == "aprobada"))
+
+
+def nueva_version(db: Session, receta: RecetaMaestra, usuario: str) -> RecetaMaestra:
+    """Copia una receta en una versión borrador nueva."""
+    ultima = db.scalar(select(func.max(RecetaMaestra.version)).where(
+        RecetaMaestra.referencia_id == receta.referencia_id)) or 0
+    copia = RecetaMaestra(referencia_id=receta.referencia_id, version=ultima + 1, estado="borrador",
+                          litros_base=receta.litros_base, notas=f"Copia de la versión {receta.version}",
+                          creada_por=usuario)
+    copia.ingredientes = [RecetaIngrediente(material_id=i.material_id, cantidad=i.cantidad) for i in receta.ingredientes]
+    copia.parametros = [RecetaParametro(orden=p.orden, fase=p.fase, nombre=p.nombre, valor=p.valor, unidad=p.unidad)
+                        for p in receta.parametros]
+    db.add(copia)
+    db.flush()
+    auditar(db, usuario, "receta", copia.id, "crear_version", despues=copia.nombre)
+    return copia
+
+
+def aprobar_receta(db: Session, receta: RecetaMaestra, usuario: str) -> None:
+    """Aprueba una receta en borrador; la aprobada anterior de la misma referencia pasa a obsoleta."""
+    if receta.estado != "borrador":
+        raise ErrorNegocio("Solo se aprueban recetas en borrador.")
+    anterior = receta_aprobada(db, receta.referencia_id)
+    if anterior:
+        anterior.estado = "obsoleta"
+        auditar(db, usuario, "receta", anterior.id, "obsoleta", "aprobada", "obsoleta")
+    receta.estado = "aprobada"
+    receta.aprobada_por = usuario
+    receta.fecha_aprobacion = datetime.now()
+    auditar(db, usuario, "receta", receta.id, "aprobar", "borrador", "aprobada")
+
+
+# ---------------------------------------------------------------- Órdenes
+
+
+def codigo_lote(referencia: Referencia, fecha: date, secuencia: int) -> str:
+    """REF-AAAAMMDD-N, por ejemplo YV150-20270920-2."""
+    return f"{referencia.codigo.replace('-', '')}-{fecha:%Y%m%d}-{secuencia}"
+
+
+def receta_control(receta: RecetaMaestra, litros: float) -> dict:
+    """Escala la receta maestra al volumen real de leche del lote."""
+    factor = litros / receta.litros_base
+    ref = receta.referencia
+    return {
+        "receta_maestra": receta.nombre,
+        "referencia": ref.codigo,
+        "numero_receta_plc": ref.numero_receta_plc,
+        "litros_leche": litros,
+        "factor_escala": round(factor, 4),
+        "unidades_plan": round(ref.unidades_por_lote * factor),
+        "maquina": ref.maquina,
+        "ingredientes": [
+            {"material": i.material.codigo, "nombre": i.material.nombre,
+             "cantidad": round(i.cantidad * factor, 3), "unidad": i.material.unidad}
+            for i in receta.ingredientes
+        ],
+        "parametros": [
+            {"fase": p.fase, "nombre": p.nombre, "valor": p.valor, "unidad": p.unidad} for p in receta.parametros
+        ],
+    }
+
+
+def crear_orden(db: Session, referencia: Referencia, fecha: date, secuencia: int, litros: float,
+                usuario: str) -> OrdenProduccion:
+    if not LITROS_MIN <= litros <= LITROS_MAX:
+        raise ErrorNegocio(f"Un lote lleva entre {LITROS_MIN:.0f} y {LITROS_MAX:.0f} L de leche.")
+    if secuencia not in (1, 2):
+        raise ErrorNegocio("La secuencia del día es 1 (lote diurno) o 2 (lote nocturno).")
+    codigo = codigo_lote(referencia, fecha, secuencia)
+    if db.scalar(select(OrdenProduccion).where(OrdenProduccion.codigo == codigo)):
+        raise ErrorNegocio(f"Ya existe el lote {codigo}.")
+    receta = receta_aprobada(db, referencia.id)
+    if receta is None:
+        raise ErrorNegocio(f"{referencia.codigo} no tiene una receta maestra aprobada.")
+    rc = receta_control(receta, litros)
+    orden = OrdenProduccion(codigo=codigo, referencia=referencia, receta=receta, fecha=fecha, secuencia=secuencia,
+                            litros_leche=litros, receta_control=json.dumps(rc, ensure_ascii=False),
+                            unidades_plan=rc["unidades_plan"], creada_por=usuario)
+    db.add(orden)
+    db.flush()
+    auditar(db, usuario, "orden", codigo, "crear", despues=f"{litros} L, {receta.nombre}")
+    return orden
+
+
+TRANSICIONES = {
+    "liberar_orden": ("programada", "liberada"),
+    "iniciar": ("liberada", "en_proceso"),
+    "terminar_envasado": ("en_proceso", "envasado"),
+}
+
+
+def cambiar_estado(db: Session, orden: OrdenProduccion, accion: str, usuario: str, motivo: str = "") -> None:
+    origen, destino = TRANSICIONES[accion]
+    if orden.estado != origen:
+        raise ErrorNegocio(f"La orden está en estado «{orden.estado}»; para {accion.replace('_', ' ')} debe estar «{origen}».")
+    orden.estado = destino
+    if accion == "terminar_envasado" and orden.envasado_fin is None:
+        orden.envasado_fin = datetime.now()
+    registrar_evento(db, orden, "usuario", accion, {"usuario": usuario})
+    auditar(db, usuario, "orden", orden.codigo, accion, origen, destino, motivo)
+
+
+def faltantes(db: Session, orden: OrdenProduccion) -> list[dict]:
+    """Insumos de la receta de control que no alcanzan con el inventario aprobado."""
+    rc = json.loads(orden.receta_control)
+    resultado = []
+    for ing in rc["ingredientes"]:
+        disponible = db.scalar(
+            select(func.coalesce(func.sum(LoteMaterial.cantidad_disponible), 0.0))
+            .join(LoteMaterial.material)
+            .where(LoteMaterial.estado == "aprobado", LoteMaterial.material.has(codigo=ing["material"]))
+        )
+        if disponible + 1e-9 < ing["cantidad"]:
+            resultado.append({**ing, "disponible": round(disponible, 3)})
+    return resultado
+
+
+def consumir_insumos(db: Session, orden: OrdenProduccion, usuario: str) -> list[Consumo]:
+    """Descuenta los insumos de la receta de control por FEFO (primero en vencer, primero en salir)."""
+    if orden.consumos:
+        raise ErrorNegocio("Los insumos de este lote ya se registraron.")
+    falta = faltantes(db, orden)
+    if falta:
+        nombres = ", ".join(f"{f['nombre']} (faltan {f['cantidad'] - f['disponible']:.3f} {f['unidad']})" for f in falta)
+        raise ErrorNegocio(f"No hay inventario suficiente: {nombres}.")
+    consumos = []
+    for ing in json.loads(orden.receta_control)["ingredientes"]:
+        pendiente = ing["cantidad"]
+        lotes = db.scalars(
+            select(LoteMaterial).join(LoteMaterial.material)
+            .where(LoteMaterial.estado == "aprobado", LoteMaterial.cantidad_disponible > 0,
+                   LoteMaterial.material.has(codigo=ing["material"]))
+            .order_by(LoteMaterial.vencimiento.is_(None), LoteMaterial.vencimiento, LoteMaterial.id)
+        ).all()
+        for lote in lotes:
+            if pendiente <= 1e-9:
+                break
+            usado = min(lote.cantidad_disponible, pendiente)
+            lote.cantidad_disponible = round(lote.cantidad_disponible - usado, 6)
+            if lote.cantidad_disponible <= 1e-9:
+                lote.estado = "agotado"
+            pendiente -= usado
+            c = Consumo(orden=orden, lote=lote, cantidad=round(usado, 6))
+            db.add(c)
+            consumos.append(c)
+    registrar_evento(db, orden, "usuario", "consumo_insumos", {"lotes": len(consumos)})
+    auditar(db, usuario, "orden", orden.codigo, "consumir_insumos", despues=f"{len(consumos)} lotes")
+    return consumos
+
+
+# ---------------------------------------------------------------- Registro de lote
+
+
+def registrar_evento(db: Session, orden: OrdenProduccion | None, origen: str, tipo: str, detalle: dict | None = None,
+                     mensaje_id: str | None = None) -> EventoLote | None:
+    """Agrega un evento al registro del lote. Si el mensaje ya llegó antes, no lo repite."""
+    if mensaje_id and db.scalar(select(EventoLote).where(EventoLote.mensaje_id == mensaje_id)):
+        return None
+    ev = EventoLote(orden=orden, origen=origen, tipo=tipo, mensaje_id=mensaje_id,
+                    detalle=json.dumps(detalle or {}, ensure_ascii=False))
+    db.add(ev)
+    return ev
+
+
+def orden_en_proceso(db: Session) -> OrdenProduccion | None:
+    """Orden que está en el piso de planta: la última que se inició y no ha terminado el envasado."""
+    return db.scalar(select(OrdenProduccion).where(OrdenProduccion.estado == "en_proceso")
+                     .order_by(OrdenProduccion.fecha.desc(), OrdenProduccion.secuencia.desc()))
+
+
+CAMPOS_MEDICION = {
+    "temp_pasteurizacion_min": "temp_pasteurizacion_min",
+    "sostenimiento_min": "sostenimiento_min",
+    "ph_corte": "ph_corte",
+    "acidez_th": "acidez_th",
+    "temp_envasado": "temp_envasado",
+}
+
+
+def aplicar_medicion(orden: OrdenProduccion, nombre: str, valor: float) -> None:
+    if nombre not in CAMPOS_MEDICION:
+        raise ErrorNegocio(f"Medición desconocida: {nombre}.")
+    setattr(orden, CAMPOS_MEDICION[nombre], float(valor))
+
+
+@dataclass
+class OEE:
+    planeado_min: float
+    operando_min: float
+    disponibilidad: float
+    rendimiento: float
+    calidad: float
+
+    @property
+    def oee(self) -> float:
+        return self.disponibilidad * self.rendimiento * self.calidad
+
+
+def calcular_oee(orden: OrdenProduccion, ahora: datetime | None = None) -> OEE | None:
+    """OEE del envasado del lote: disponibilidad × rendimiento × calidad."""
+    if orden.envasado_inicio is None or orden.unidades_llenadas <= 0:
+        return None
+    fin = orden.envasado_fin or ahora or datetime.now()
+    planeado = max((fin - orden.envasado_inicio).total_seconds() / 60.0, 0.0)
+    if planeado <= 0:
+        return None
+    operando = max(planeado - orden.minutos_parada, 0.0)
+    disponibilidad = operando / planeado
+    teorico = orden.referencia.velocidad_nominal * operando
+    rendimiento = min(orden.unidades_llenadas / teorico, 1.0) if teorico > 0 else 0.0
+    calidad = min(orden.unidades_buenas / orden.unidades_llenadas, 1.0)
+    return OEE(round(planeado, 1), round(operando, 1), disponibilidad, rendimiento, calidad)
+
+
+def no_conforme(orden: OrdenProduccion) -> float | None:
+    if orden.unidades_llenadas <= 0:
+        return None
+    return max(orden.unidades_llenadas - orden.unidades_buenas, 0) / orden.unidades_llenadas
+
+
+# ---------------------------------------------------------------- Calidad y liberación
+
+
+def criterios_liberacion(orden: OrdenProduccion) -> list[tuple[str, bool, str]]:
+    """Lista (criterio, cumple, detalle) de la liberación por registro de proceso."""
+
+    def rango(valor, lo, hi, unidad):
+        if valor is None:
+            return False, "sin dato"
+        return lo <= valor <= hi, f"{valor:g} {unidad}".strip()
+
+    def minimo(valor, lo, unidad):
+        if valor is None:
+            return False, "sin dato"
+        return valor >= lo, f"{valor:g} {unidad}"
+
+    def maximo(valor, hi, unidad):
+        if valor is None:
+            return False, "sin dato"
+        return valor <= hi, f"{valor:g} {unidad}"
+
+    c = [
+        ("Pasteurización: 85 °C o más durante el sostenimiento", *minimo(orden.temp_pasteurizacion_min, TEMP_PASTEURIZACION_MIN, "°C")),
+        ("pH de corte entre 4,4 y 4,6", *rango(orden.ph_corte, PH_MIN, PH_MAX, "")),
+        ("Acidez de confirmación entre 80 y 90 °Th", *rango(orden.acidez_th, ACIDEZ_MIN, ACIDEZ_MAX, "°Th")),
+        ("Envasado a 20 °C o menos", *maximo(orden.temp_envasado, TEMP_ENVASADO_MAX, "°C")),
+        ("Envasado terminado con unidades conformes", orden.unidades_buenas > 0 and orden.estado in ("envasado", "retenido"),
+         f"{orden.unidades_buenas} conformes"),
+        ("Insumos registrados (genealogía completa)", bool(orden.consumos), f"{len(orden.consumos)} lotes de insumo"),
+    ]
+    return c
+
+
+def liberar_lote(db: Session, orden: OrdenProduccion, usuario: str) -> LoteMaterial:
+    """Calidad libera el lote: crea el lote de producto terminado disponible para despacho."""
+    if orden.estado not in ("envasado", "retenido"):
+        raise ErrorNegocio("Solo se libera un lote envasado o retenido.")
+    incumple = [c for c, ok, _ in criterios_liberacion(orden) if not ok]
+    if incumple:
+        raise ErrorNegocio("No se puede liberar: " + "; ".join(incumple) + ".")
+    antes = orden.estado
+    orden.estado = "liberado"
+    orden.liberada_por = usuario
+    pt = db.scalar(select(LoteMaterial).where(LoteMaterial.orden_id == orden.id))
+    if pt is None:
+        pt = LoteMaterial(codigo=orden.codigo, material_id=orden.referencia.material_id, orden_id=orden.id,
+                          cantidad_inicial=orden.unidades_buenas, cantidad_disponible=orden.unidades_buenas,
+                          vencimiento=orden.fecha + timedelta(days=VIDA_UTIL_YOGUR_DIAS), estado="aprobado")
+        db.add(pt)
+    else:
+        pt.estado = "aprobado"
+    registrar_evento(db, orden, "usuario", "liberacion", {"usuario": usuario})
+    auditar(db, usuario, "orden", orden.codigo, "liberar", antes, "liberado")
+    return pt
+
+
+def retener_lote(db: Session, orden: OrdenProduccion, usuario: str, motivo: str) -> None:
+    if not motivo.strip():
+        raise ErrorNegocio("Retener un lote exige escribir el motivo.")
+    if orden.estado not in ("envasado", "liberado"):
+        raise ErrorNegocio("Solo se retiene un lote envasado o liberado.")
+    antes = orden.estado
+    orden.estado = "retenido"
+    orden.motivo_retencion = motivo
+    pt = db.scalar(select(LoteMaterial).where(LoteMaterial.orden_id == orden.id))
+    if pt:
+        pt.estado = "retenido"
+    registrar_evento(db, orden, "usuario", "retencion", {"usuario": usuario, "motivo": motivo})
+    auditar(db, usuario, "orden", orden.codigo, "retener", antes, "retenido", motivo)
+
+
+def genealogia(db: Session, orden: OrdenProduccion) -> dict:
+    """Hacia atrás: lotes de leche e insumos. Hacia adelante: pedidos despachados con el lote."""
+    atras = [{"material": c.lote.material.nombre, "lote": c.lote.codigo,
+              "proveedor": c.lote.proveedor.nombre if c.lote.proveedor else "—",
+              "cantidad": c.cantidad, "unidad": c.lote.material.unidad} for c in orden.consumos]
+    adelante = []
+    pt = db.scalar(select(LoteMaterial).where(LoteMaterial.orden_id == orden.id))
+    if pt:
+        for d in db.scalars(select(Despacho).where(Despacho.lote_material_id == pt.id)):
+            adelante.append({"pedido": d.linea.pedido.codigo, "cliente": d.linea.pedido.cliente.nombre,
+                             "cantidad": d.cantidad, "fecha": d.ts})
+    return {"atras": atras, "adelante": adelante}
+
+
+# ---------------------------------------------------------------- ERP ligero
+
+
+def recibir_lote(db: Session, material, cantidad: float, vencimiento: date | None, proveedor_id: int | None,
+                 usuario: str, codigo: str | None = None, estado: str = "aprobado") -> LoteMaterial:
+    if cantidad <= 0:
+        raise ErrorNegocio("La cantidad recibida debe ser mayor que cero.")
+    n = db.scalar(select(func.count(LoteMaterial.id))) or 0
+    codigo = codigo or f"{material.codigo}-{datetime.now():%Y%m%d}-{n + 1:04d}"
+    lote = LoteMaterial(codigo=codigo, material_id=material.id, proveedor_id=proveedor_id, cantidad_inicial=cantidad,
+                        cantidad_disponible=cantidad, vencimiento=vencimiento, estado=estado)
+    db.add(lote)
+    db.flush()
+    auditar(db, usuario, "lote", codigo, "recibir", despues=f"{cantidad} {material.unidad}")
+    return lote
+
+
+def despachar_pedido(db: Session, pedido: Pedido, usuario: str) -> list[Despacho]:
+    """Despacha cada línea con lotes liberados por FEFO. Exige stock completo antes de mover nada."""
+    if pedido.estado != "abierto":
+        raise ErrorNegocio("El pedido ya fue despachado.")
+    for linea in pedido.lineas:
+        pendiente = linea.cantidad - linea.despachada
+        disponible = db.scalar(select(func.coalesce(func.sum(LoteMaterial.cantidad_disponible), 0)).where(
+            LoteMaterial.material_id == linea.referencia.material_id, LoteMaterial.estado == "aprobado"))
+        if disponible < pendiente:
+            raise ErrorNegocio(f"No hay producto liberado suficiente de {linea.referencia.codigo}: "
+                               f"se piden {pendiente} y hay {int(disponible)}.")
+    despachos = []
+    for linea in pedido.lineas:
+        pendiente = linea.cantidad - linea.despachada
+        lotes = db.scalars(select(LoteMaterial).where(
+            LoteMaterial.material_id == linea.referencia.material_id, LoteMaterial.estado == "aprobado",
+            LoteMaterial.cantidad_disponible > 0).order_by(LoteMaterial.vencimiento, LoteMaterial.id)).all()
+        for lote in lotes:
+            if pendiente <= 0:
+                break
+            usado = int(min(lote.cantidad_disponible, pendiente))
+            lote.cantidad_disponible -= usado
+            if lote.cantidad_disponible <= 0:
+                lote.estado = "agotado"
+            pendiente -= usado
+            linea.despachada += usado
+            d = Despacho(linea=linea, lote=lote, cantidad=usado)
+            db.add(d)
+            despachos.append(d)
+    pedido.estado = "despachado"
+    auditar(db, usuario, "pedido", pedido.codigo, "despachar", "abierto", "despachado")
+    return despachos
+
+
+def requerimiento_materiales(db: Session) -> list[dict]:
+    """Insumos que piden las órdenes programadas o liberadas frente al inventario aprobado."""
+    necesidad: dict[str, dict] = {}
+    for o in db.scalars(select(OrdenProduccion).where(OrdenProduccion.estado.in_(["programada", "liberada"]))):
+        for ing in json.loads(o.receta_control)["ingredientes"]:
+            n = necesidad.setdefault(ing["material"], {"nombre": ing["nombre"], "unidad": ing["unidad"], "requerido": 0.0})
+            n["requerido"] += ing["cantidad"]
+    filas = []
+    for codigo, n in sorted(necesidad.items()):
+        disponible = db.scalar(select(func.coalesce(func.sum(LoteMaterial.cantidad_disponible), 0.0))
+                               .join(LoteMaterial.material)
+                               .where(LoteMaterial.estado == "aprobado", LoteMaterial.material.has(codigo=codigo)))
+        filas.append({"codigo": codigo, **n, "requerido": round(n["requerido"], 3), "disponible": round(disponible, 3),
+                      "comprar": round(max(n["requerido"] - disponible, 0.0), 3)})
+    return filas
+
+
+def costo_lote(orden: OrdenProduccion) -> dict | None:
+    """Costo real de materiales del lote y margen frente al precio de venta de las unidades conformes."""
+    if not orden.consumos:
+        return None
+    materiales = sum(c.cantidad * c.lote.material.costo_unitario for c in orden.consumos)
+    ventas = orden.unidades_buenas * orden.referencia.precio
+    unidad = materiales / orden.unidades_buenas if orden.unidades_buenas else None
+    return {"materiales": materiales, "ventas": ventas, "por_unidad": unidad,
+            "margen_materiales": ventas - materiales if orden.unidades_buenas else None}

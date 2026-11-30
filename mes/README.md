@@ -1,0 +1,189 @@
+# Cremia MES/ERP
+
+Plataforma de ejecución de manufactura y planeación de recursos de la línea de
+yogur de La Hacienda. Corre en tres contenedores, separados del SCADA:
+
+| Contenedor | Qué hace | Puerto |
+|---|---|---|
+| `db` | PostgreSQL 16 con todos los datos (volumen `pgdata`) | ninguno publicado |
+| `mes-api` | Backend FastAPI: reglas de negocio, API web y API de planta | 8000, solo dentro de la red de Docker |
+| `mes-web` | Frontend (HTML/JS estático en nginx); reenvía `/api/` al backend | `127.0.0.1:8080` |
+
+El MES no habla directamente con el PLC ni con el gemelo digital: **el Node-RED
+del SCADA es el único puente**. Node-RED recibe los datos de planta por MQTT y los
+envía al MES por HTTP dentro de la red de Docker (`http://mes-api:8000/api/planta`).
+
+```text
+PLC / NX MCD / RobotStudio ──MQTT──> Node-RED (SCADA) ──HTTP + X-API-Key──> mes-api ──> db
+                                         ^                                     ^
+                                         └──── receta y meta de la orden ──────┘
+Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/──> mes-api
+```
+
+## Qué cubre
+
+- **Recetas (ISA-88)**: receta maestra por referencia con versiones (borrador, aprobada,
+  obsoleta). Solo Calidad aprueba. Al crear una orden se escala a receta de control
+  según los litros de leche del lote (480 a 550 L).
+- **Órdenes y lotes**: código `REF-AAAAMMDD-N`, máximo dos lotes por día; estados
+  programada → liberada → en proceso → envasado → liberado / retenido.
+- **Registro de lote**: eventos de planta (conteos, estado de máquina, mediciones) con
+  identificador único para no duplicar reenvíos; mediciones manuales de Calidad.
+- **Liberación por registro de proceso**: pasteurización ≥ 85 °C, pH de corte 4,4–4,6,
+  acidez 80–90 °Th, envasado ≤ 20 °C, unidades buenas y consumo registrado. Si falta un
+  criterio, el lote no se libera.
+- **OEE** por lote = disponibilidad × rendimiento × calidad.
+- **Inventario FEFO**: recepción de materia prima en cuarentena, consumo por lote y
+  producto terminado con vencimiento a 21 días.
+- **Pedidos y despachos** FEFO, exportación CSV y **genealogía** hacia atrás
+  (lotes de insumos) y hacia adelante (clientes).
+- **Usuarios y roles**: admin, gerencia, jefe de producción, calidad, operador, compras.
+  Cada cambio importante queda en la auditoría (quién, cuándo, antes, después, motivo).
+
+## Correr en local sin Docker
+
+Sirve para desarrollar el backend y el frontend. Usa SQLite.
+
+```bash
+cd mes/backend
+python -m venv ../../.venv
+../../.venv/Scripts/pip install -r requirements.txt pytest httpx   # Linux/macOS: ../../.venv/bin/pip
+cd ..
+../.venv/Scripts/python dev.py
+```
+
+Abrir http://localhost:8000. La documentación de la API está en
+http://localhost:8000/api/docs. Usuarios de prueba: `admin` / `cremia2026` y
+`jefe`, `calidad`, `operador`, `compras`, `gerencia` / `demo2026`.
+
+Pruebas:
+
+```bash
+cd mes/backend
+../../.venv/Scripts/python -m pytest -q
+```
+
+## Correr con Docker (local o ECS)
+
+Desde la raíz del repositorio:
+
+```bash
+cp .env.example .env
+# Llenar POSTGRES_PASSWORD, MES_SECRET_KEY, MES_API_KEY y MES_ADMIN_PASSWORD
+docker compose up -d --build
+docker compose ps
+```
+
+- MES/ERP: http://localhost:8080 (en la ECS, por túnel SSH:
+  `ssh -L 8080:localhost:8080 <usuario>@<ip-ecs>`).
+- La primera vez que arranca con la base vacía, el backend crea las tablas, los
+  materiales, las tres referencias con sus recetas y los usuarios. Con
+  `MES_SEED_DEMO=true` también carga inventario, lotes y un pedido de demostración.
+- Para la sustentación, publicar `mes-web` y el dashboard del SCADA detrás de un
+  proxy con HTTPS (por ejemplo Caddy o nginx con Let's Encrypt) y poner
+  `MES_COOKIE_SEGURA=true`.
+
+Actualizar en la ECS:
+
+```bash
+git pull
+docker compose up -d --build mes-api mes-web
+```
+
+Nunca usar `docker compose down -v`: borra el volumen `pgdata`, es decir, la base de datos.
+
+## Respaldos
+
+`scripts/respaldo_db.sh` hace `pg_dump` comprimido en `respaldos/` y, si
+`RESPALDO_OBS_BUCKET` está definido, lo copia a Huawei Cloud OBS con `obsutil`.
+Programado cada hora con cron, la pérdida máxima de datos es de una hora:
+
+```bash
+0 * * * * cd /home/<usuario>/apm-cloud-project && ./scripts/respaldo_db.sh >> respaldos/respaldo.log 2>&1
+```
+
+Restaurar:
+
+```bash
+gunzip -c respaldos/cremia-AAAAMMDD-HHMM.sql.gz | docker compose exec -T db psql -U cremia -d cremia
+```
+
+## Integración con el SCADA (Node-RED)
+
+### Importar el flujo puente
+
+1. Poner el mismo valor de `MES_API_KEY` en `.env` (lo reciben `mes-api` y `node-red`).
+2. En el editor de Node-RED: **Menú → Importar** y elegir `mes/nodered/puente-mes.json`.
+3. El flujo usa el broker `APM-Server-MQTT` ya configurado en el SCADA. Clic en **Deploy**.
+
+La pestaña **Puente MES** tiene dos partes:
+
+1. **Planta → MES**: se suscribe a `G1amp/NX-robot_Studio/plc/#`, traduce cada tópico a
+   un evento y lo envía a `POST /api/planta/eventos`.
+2. **MES → PLC**: cada 10 s consulta `GET /api/planta/orden-activa`. Cuando cambia la
+   orden en proceso, publica la receta y la meta de unidades.
+
+### Tópicos de planta que entiende el MES
+
+| Tópico MQTT (`G1amp/NX-robot_Studio/plc/...`) | Evento del MES | Efecto en la orden |
+|---|---|---|
+| `count_bolsas` | `conteo_llenadas`, envase bolsas | unidades llenadas (solo YB-200) |
+| `count_vasos` | `conteo_llenadas`, envase vasos | unidades llenadas (YV-150, YV-300) |
+| `count_bolsas_final_banda` | `conteo_buenas`, envase bolsas | unidades buenas |
+| `count_vasos_final_banda` | `conteo_buenas`, envase vasos | unidades buenas |
+| `contador_cajas_finales` | `empaques` | cajas o canastas |
+| `on_maquina_bolsas` | `maquina`, envase bolsas | inicio de envasado y paradas |
+| `on_envasadora` | `maquina`, envase vasos | inicio de envasado y paradas |
+
+Un conteo de la máquina que no corresponde al envase del lote en proceso se guarda en
+el registro, pero no cambia la orden.
+
+### Lo que publica el MES
+
+| Tópico | Contenido | Estado |
+|---|---|---|
+| `G1amp/NX-robot_Studio/scada/meta_bolsas` o `.../meta_vasos` | unidades planeadas del lote | ya existe en el SCADA |
+| `G1amp/NX-robot_Studio/scada/receta` | número de receta del PLC: 1 = YB-200, 2 = YV-150, 3 = YV-300 | **por acordar con quien programa el PLC** |
+| `G1amp/mes/orden_activa` | JSON con código, referencia, receta y meta (retenido) | para el dashboard |
+
+### API de planta
+
+Todas las llamadas llevan la cabecera `X-API-Key: <MES_API_KEY>`. Sin ella, la respuesta es 401.
+
+`GET /api/planta/orden-activa` devuelve `{"codigo": null}` si no hay lote en proceso;
+si lo hay, el resumen de la orden con su `receta_control` (número de receta del PLC,
+unidades planeadas, máquina, ingredientes escalados y parámetros por fase).
+
+`POST /api/planta/eventos`:
+
+```json
+{"tipo": "conteo_llenadas", "datos": {"valor": 1520, "envase": "vasos"}, "mensaje_id": "count_vasos-1733000000000-a1b2c3"}
+{"tipo": "maquina", "datos": {"encendida": true, "envase": "bolsas"}}
+{"tipo": "medicion", "datos": {"nombre": "ph_corte", "valor": 4.52}}
+```
+
+Tipos: `conteo_llenadas`, `conteo_buenas`, `empaques`, `maquina`, `medicion`, `fase`,
+`alarma`. Mediciones: `temp_pasteurizacion_min`, `sostenimiento_min`, `ph_corte`,
+`acidez_th`, `temp_envasado`. Respuesta: `{"registrado": true, "duplicado": false}`;
+si el `mensaje_id` ya llegó antes, `{"registrado": false, "duplicado": true}`.
+
+## Estructura
+
+```text
+mes/
+├── backend/          # FastAPI (contenedor mes-api)
+│   ├── app/
+│   │   ├── main.py         # aplicación, sesiones, salud
+│   │   ├── models.py       # tablas (ISA-95 / ISA-88)
+│   │   ├── servicios.py    # reglas de negocio: recetas, órdenes, FEFO, OEE, liberación
+│   │   ├── integracion.py  # mensajes de planta
+│   │   ├── planta.py       # API para Node-RED
+│   │   ├── rutas.py        # API para el frontend
+│   │   ├── seguridad.py    # roles y permisos
+│   │   └── semilla.py      # datos iniciales y de demostración
+│   └── tests/
+├── frontend/         # SPA estática en nginx (contenedor mes-web)
+├── nodered/
+│   └── puente-mes.json     # flujo importable para el SCADA
+└── dev.py            # servidor local sin Docker
+```

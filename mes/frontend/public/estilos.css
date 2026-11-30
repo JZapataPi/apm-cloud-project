@@ -1,0 +1,54 @@
+/* Cremia MES/ERP. Paleta sobria: grises para lo normal, color solo para estados que piden atención. */
+:root {
+  --fondo: #f3f4f6; --panel: #ffffff; --texto: #1f2937; --suave: #6b7280; --linea: #d1d5db;
+  --marca: #0b4f6c; --marca-claro: #e0eef4; --ok: #15803d; --alerta: #b45309; --error: #b91c1c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: var(--fondo); color: var(--texto); }
+header { display: flex; gap: 24px; align-items: center; padding: 10px 20px; background: var(--marca); color: #fff; flex-wrap: wrap; }
+.marca { font-weight: 700; font-size: 18px; }
+.marca span { font-weight: 400; opacity: .8; }
+nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+nav a { color: #dbeafe; text-decoration: none; padding: 6px 10px; border-radius: 4px; }
+nav a.activo, nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
+.usuario { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.sub { color: var(--suave); margin: 0 0 18px; }
+.panel { background: var(--panel); border: 1px solid var(--linea); border-radius: 6px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.kpi { background: var(--panel); border: 1px solid var(--linea); border-radius: 6px; padding: 12px 14px; }
+.kpi .t { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .v { font-size: 24px; font-weight: 700; margin-top: 2px; }
+.kpi .n { color: var(--suave); font-size: 12px; }
+.tabla { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th { font-size: 12px; color: var(--suave); font-weight: 600; background: #f9fafb; }
+td.num, th.num { text-align: right; }
+tr.clic { cursor: pointer; } tr.clic:hover { background: var(--marca-claro); }
+.estado { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #e5e7eb; color: #374151; white-space: nowrap; }
+.estado.liberado, .estado.aprobada, .estado.aprobado, .estado.despachado { background: #dcfce7; color: var(--ok); }
+.estado.en_proceso, .estado.liberada { background: var(--marca-claro); color: var(--marca); }
+.estado.envasado, .estado.borrador, .estado.cuarentena, .estado.abierto { background: #fef3c7; color: var(--alerta); }
+.estado.retenido, .estado.rechazado { background: #fee2e2; color: var(--error); }
+.ok { color: var(--ok); font-weight: 600; } .no { color: var(--error); font-weight: 600; }
+button, .boton { font: inherit; padding: 7px 14px; border-radius: 4px; border: 1px solid var(--marca); background: var(--marca); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.sec, .boton.sec { background: #fff; color: var(--marca); }
+button.peligro { background: var(--error); border-color: var(--error); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+form.fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+label { display: grid; gap: 3px; font-size: 12px; color: var(--suave); }
+input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 4px; background: #fff; color: var(--texto); min-width: 0; }
+input.corto { width: 110px; }
+.login { max-width: 360px; margin: 10vh auto; }
+.login form { display: grid; gap: 12px; }
+.nota { color: var(--suave); font-size: 12px; }
+.barra-oee { display: flex; gap: 12px; flex-wrap: wrap; }
+.vacio { color: var(--suave); font-style: italic; }
+#aviso { position: fixed; bottom: 20px; right: 20px; max-width: 420px; padding: 12px 16px; border-radius: 6px; background: var(--texto); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+#aviso.error { background: var(--error); }
+@media (max-width: 640px) { main { padding: 12px; } header { gap: 10px; } }
