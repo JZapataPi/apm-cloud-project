@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# Secrets — never commit real values (only the .env.example template)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Node-RED credentials & generated runtime configuration
+# ---------------------------------------------------------------------------
+node-red-data/flows_cred.json
+node-red-data/.config.*.json
+
+# ---------------------------------------------------------------------------
+# Node-RED runtime state, dependencies and artefacts
+# ---------------------------------------------------------------------------
+node-red-data/node_modules/
+node-red-data/.npm/
+node-red-data/context/
+node-red-data/lib/
+node-red-data/.sessions.json
+node-red-data/*.backup
+node-red-data/flows.json.bak*
+node-red-data/*.log
+
+# ---------------------------------------------------------------------------
+# OS / editor metadata
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

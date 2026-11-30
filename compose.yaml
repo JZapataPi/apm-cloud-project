@@ -1,0 +1,40 @@
+# Docker Compose definition for the Node-RED instance.
+#
+# - Uses the official Node-RED image, pinned to a specific version so that the
+#   local machine and the Huawei Cloud ECS run the exact same runtime.
+# - The ./node-red-data bind mount makes the container's /data directory persist
+#   on the host, so flows saved from the editor survive container recreation and
+#   can be versioned with Git.
+# - The editor is bound to 127.0.0.1 so it is not exposed to the local network.
+# - The custom entrypoint installs the palette nodes listed in
+#   node-red-data/package.json before Node-RED starts, so a fresh clone of this
+#   repo runs with zero manual node installation.
+
+services:
+  node-red:
+    image: nodered/node-red:5.0.10
+    container_name: apm-cloud-node-red
+    restart: unless-stopped
+    # Installs the palette nodes declared in /data/package.json before starting
+    # Node-RED. --cache points npm at the persistent bind mount (/data/.npm) so
+    # downloaded packages survive container recreation. `exec` hands control to
+    # the image's original entrypoint, preserving its clean SIGINT/SIGTERM
+    # shutdown handling.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        npm install --prefix /data --cache /data/.npm --omit=dev \
+          --no-audit --no-fund --no-update-notifier --loglevel=error
+        exec ./entrypoint.sh
+    ports:
+      # host:container — localhost only, so the editor is not on the LAN.
+      - "127.0.0.1:1880:1880"
+    environment:
+      TZ: ${TZ:-America/Bogota}
+      # Credential-encryption secret, sourced from .env (never committed).
+      # settings.js reads this to encrypt/decrypt node-red-data/flows_cred.json.
+      NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET:-}
+    volumes:
+      # Persist Node-RED user data (flows, settings, credentials, context).
+      - ./node-red-data:/data
