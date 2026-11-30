@@ -35,6 +35,93 @@ services:
       # Credential-encryption secret, sourced from .env (never committed).
       # settings.js reads this to encrypt/decrypt node-red-data/flows_cred.json.
       NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET:-}
+      # Key for the MES plant API. Flows read it with env.get("MES_API_KEY") and
+      # call http://mes-api:8000/api/planta/... inside the Docker network.
+      MES_API_KEY: ${MES_API_KEY:-}
     volumes:
       # Persist Node-RED user data (flows, settings, credentials, context).
       - ./node-red-data:/data
+
+  # --------------------------------------------------------------------------
+  # Cremia MES/ERP: database, backend and frontend, each in its own container.
+  # --------------------------------------------------------------------------
+  db:
+    image: postgres:16.6-alpine
+    container_name: apm-cloud-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cremia}
+      POSTGRES_USER: ${POSTGRES_USER:-cremia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: ${TZ:-America/Bogota}
+    volumes:
+      # Named volume: survives `docker compose down`. Never use `down -v` here,
+      # it deletes the database. Backups go to OBS with scripts/respaldo_db.sh.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # No published port: only the backend reaches the database.
+
+  mes-api:
+    build: ./mes/backend
+    image: cremia/mes-api:latest
+    container_name: apm-cloud-mes-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Bogota}
+      MES_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cremia}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cremia}
+      MES_SECRET_KEY: ${MES_SECRET_KEY:?set MES_SECRET_KEY in .env}
+      MES_API_KEY: ${MES_API_KEY:?set MES_API_KEY in .env}
+      MES_ADMIN_PASSWORD: ${MES_ADMIN_PASSWORD:?set MES_ADMIN_PASSWORD in .env}
+      MES_DEMO_PASSWORD: ${MES_DEMO_PASSWORD:-demo2026}
+      MES_SEED_DEMO: ${MES_SEED_DEMO:-true}
+      MES_COOKIE_SEGURA: ${MES_COOKIE_SEGURA:-false}
+    # No published port: the frontend (nginx) and Node-RED reach it by name.
+
+  mes-web:
+    build: ./mes/frontend
+    image: cremia/mes-web:latest
+    container_name: apm-cloud-mes-web
+    restart: unless-stopped
+    depends_on:
+      - mes-api
+    ports:
+      # localhost only, like the Node-RED editor; publish it through a reverse
+      # proxy with HTTPS (or an SSH tunnel) on the ECS.
+      - "127.0.0.1:8080:8080"
+
+  # --------------------------------------------------------------------------
+  # Public HTTPS entry point (only on the ECS):
+  #     docker compose --profile publico up -d
+  # Opens ports 80/443; the ECS security group must allow them.
+  # --------------------------------------------------------------------------
+  proxy:
+    image: caddy:2.8.4-alpine
+    container_name: apm-cloud-proxy
+    restart: unless-stopped
+    profiles: ["publico"]
+    depends_on:
+      - mes-web
+      - node-red
+    environment:
+      # Compose interpolates every service, even inactive profiles, so no `:?` here.
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates survive container recreation.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

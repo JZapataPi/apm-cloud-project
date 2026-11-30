@@ -31,3 +31,13 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Python (MES/ERP backend)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+mes/backend/*.db
+
+# Local database backups (scripts/respaldo_db.sh)
+respaldos/

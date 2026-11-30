@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cremia MES/ERP · La Hacienda</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header id="barra" hidden>
+    <div class="marca">Cremia <span>MES/ERP</span></div>
+    <nav id="menu">
+      <a href="#/tablero">Tablero</a>
+      <a href="#/plan">Plan</a>
+      <a href="#/ordenes">Órdenes y lotes</a>
+      <a href="#/recetas">Recetas</a>
+      <a href="#/leche">Leche</a>
+      <a href="#/inventario">Inventario</a>
+      <a href="#/compras">Compras</a>
+      <a href="#/pedidos">Pedidos</a>
+      <a href="#/reportes">Reportes</a>
+      <a href="#/instrumentos">Instrumentos</a>
+      <a href="#/auditoria" data-permiso="auditoria">Auditoría</a>
+    </nav>
+    <div class="usuario"><span id="quien"></span> <button id="salir" class="sec">Salir</button></div>
+  </header>
+  <main id="vista"></main>
+  <div id="aviso" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

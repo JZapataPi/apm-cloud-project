@@ -1,0 +1,212 @@
+[
+  {
+    "id": "c7e1a0b2d3f40001",
+    "type": "tab",
+    "label": "Puente MES",
+    "disabled": false,
+    "info": "Puente entre el PLC y el gemelo digital (MQTT) y la plataforma Cremia MES/ERP (HTTP dentro de la red de Docker).\n\n1. Planta -> MES: cada conteo o estado que el PLC publica en G1amp/NX-robot_Studio/plc/# se envía a POST http://mes-api:8000/api/planta/eventos.\n2. MES -> PLC: cada 10 s se consulta la orden activa; si cambia, se publica el número de receta (1, 2 o 3) y la meta de unidades para que el PLC cargue la receta.\n\nLa clave de la API se toma de la variable de entorno MES_API_KEY del contenedor de Node-RED. Usa el broker APM-Server-MQTT del flujo SCADA."
+  },
+  {
+    "id": "c7e1a0b2d3f40002",
+    "type": "comment",
+    "z": "c7e1a0b2d3f40001",
+    "name": "1. Planta -> MES: conteos y estados de máquina",
+    "info": "",
+    "x": 210,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "c7e1a0b2d3f40003",
+    "type": "mqtt in",
+    "z": "c7e1a0b2d3f40001",
+    "name": "PLC: todos los tópicos",
+    "topic": "G1amp/NX-robot_Studio/plc/#",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "9862802cb245b250",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "c7e1a0b2d3f40004"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f40004",
+    "type": "function",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Tópico -> evento del MES",
+    "func": "// Convierte un mensaje del PLC en un evento del registro de lote del MES.\nconst mapa = {\n    count_bolsas: ['conteo_llenadas', 'bolsas'],\n    count_vasos: ['conteo_llenadas', 'vasos'],\n    count_bolsas_final_banda: ['conteo_buenas', 'bolsas'],\n    count_vasos_final_banda: ['conteo_buenas', 'vasos'],\n    contador_cajas_finales: ['empaques', ''],\n    on_maquina_bolsas: ['maquina', 'bolsas'],\n    on_envasadora: ['maquina', 'vasos']\n};\nconst clave = msg.topic.split('/').pop();\nlet tipo, datos;\nif (clave === 'fase') {\n    // Propuesto: el PLC publica el estado de fase ISA-88 que alcanza el lote (p. ej. \"pasteurizado\").\n    tipo = 'fase';\n    datos = { nombre: String(msg.payload) };\n} else if (clave === 'rechazo') {\n    // Propuesto: la controladora de peso publica {\"causa\": \"peso_bajo\", \"cantidad\": 3}.\n    tipo = 'rechazo';\n    datos = typeof msg.payload === 'object' ? msg.payload : JSON.parse(msg.payload);\n} else {\n    const m = mapa[clave];\n    if (!m) return null;\n    const envase = m[1];\n    tipo = m[0];\n    datos = tipo === 'maquina' ? { encendida: msg.payload } : { valor: msg.payload };\n    if (envase) datos.envase = envase;\n}\nmsg.url = 'http://mes-api:8000/api/planta/eventos';\nmsg.method = 'POST';\nmsg.headers = { 'X-API-Key': env.get('MES_API_KEY'), 'Content-Type': 'application/json' };\n// Identificador único: si el mensaje se reenvía, el MES no lo registra dos veces.\nmsg.payload = { tipo, datos, mensaje_id: `${clave}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}` };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "c7e1a0b2d3f40005"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f40005",
+    "type": "http request",
+    "z": "c7e1a0b2d3f40001",
+    "name": "POST /api/planta/eventos",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": true,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 640,
+    "y": 120,
+    "wires": [
+      [
+        "c7e1a0b2d3f40006"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f40006",
+    "type": "debug",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Respuesta del MES",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "statusCode",
+    "statusType": "msg",
+    "x": 860,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "c7e1a0b2d3f40007",
+    "type": "comment",
+    "z": "c7e1a0b2d3f40001",
+    "name": "2. MES -> PLC: orden activa, receta y meta de unidades",
+    "info": "",
+    "x": 240,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "c7e1a0b2d3f40008",
+    "type": "inject",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Cada 10 s",
+    "props": [],
+    "repeat": "10",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "5",
+    "topic": "",
+    "x": 140,
+    "y": 260,
+    "wires": [
+      [
+        "c7e1a0b2d3f40009"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f40009",
+    "type": "function",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Preparar consulta",
+    "func": "msg.url = 'http://mes-api:8000/api/planta/orden-activa';\nmsg.method = 'GET';\nmsg.headers = { 'X-API-Key': env.get('MES_API_KEY') };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 260,
+    "wires": [
+      [
+        "c7e1a0b2d3f4000a"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f4000a",
+    "type": "http request",
+    "z": "c7e1a0b2d3f40001",
+    "name": "GET /api/planta/orden-activa",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": true,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 560,
+    "y": 260,
+    "wires": [
+      [
+        "c7e1a0b2d3f4000b"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f4000b",
+    "type": "function",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Si cambió la orden, publicar receta y meta",
+    "func": "if (msg.statusCode !== 200) {\n    node.status({ fill: 'red', shape: 'ring', text: `MES respondió ${msg.statusCode}` });\n    return null;\n}\nconst o = msg.payload;\nflow.set('mes_orden_activa', o);\nif (!o.codigo) {\n    node.status({ fill: 'grey', shape: 'ring', text: 'sin orden en proceso' });\n    return null;\n}\nnode.status({ fill: 'green', shape: 'dot', text: `${o.codigo}: ${o.unidades_buenas}/${o.unidades_plan}` });\nif (flow.get('mes_ultima_orden') === o.codigo) return null;\nflow.set('mes_ultima_orden', o.codigo);\nconst rc = o.receta_control;\n// meta_bolsas y meta_vasos ya existen en el SCADA; scada/receta es la propuesta para que el PLC cargue la receta.\nconst base = 'G1amp/NX-robot_Studio/scada';\nconst meta = rc.maquina === 'EMP-401' ? 'meta_bolsas' : 'meta_vasos';\nreturn [[\n    { topic: `${base}/receta`, payload: rc.numero_receta_plc },\n    { topic: `${base}/${meta}`, payload: rc.unidades_plan },\n    { topic: 'G1amp/mes/orden_activa', payload: JSON.stringify({ codigo: o.codigo, referencia: o.referencia, receta: rc.numero_receta_plc, unidades_plan: rc.unidades_plan }), retain: true }\n]];",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 830,
+    "y": 260,
+    "wires": [
+      [
+        "c7e1a0b2d3f4000c"
+      ]
+    ]
+  },
+  {
+    "id": "c7e1a0b2d3f4000c",
+    "type": "mqtt out",
+    "z": "c7e1a0b2d3f40001",
+    "name": "Receta y meta al PLC",
+    "topic": "",
+    "qos": "1",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "9862802cb245b250",
+    "x": 1100,
+    "y": 260,
+    "wires": []
+  }
+]

@@ -1,0 +1,236 @@
+[
+  {
+    "id": "5e1a0c7d2b3f0001",
+    "type": "tab",
+    "label": "Simulador de planta",
+    "disabled": false,
+    "info": "Imita al PLC para probar el MES sin el gemelo digital: usa la orden activa que publica el MES en G1amp/mes/orden_activa y publica conteos y estado de máquina en G1amp/NX-robot_Studio/plc/.\n\nNo usar mientras el gemelo digital esté corriendo: los datos se mezclarían.\n\nVelocidad acelerada 20 veces (variable de entorno SIM_ACELERACION)."
+  },
+  {
+    "id": "5e1a0c7d2b3f0002",
+    "type": "comment",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Usar solo con el gemelo digital apagado",
+    "info": "",
+    "x": 210,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "5e1a0c7d2b3f0003",
+    "type": "mqtt in",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Orden activa (MES)",
+    "topic": "G1amp/mes/orden_activa",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "9862802cb245b250",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 100,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0004"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0004",
+    "type": "function",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Guardar orden activa",
+    "func": "flow.set('orden_activa', msg.payload);\nnode.status({ text: msg.payload.codigo || 'sin orden' });\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0005",
+    "type": "inject",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Iniciar lote simulado",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "str",
+    "x": 160,
+    "y": 160,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0006"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0006",
+    "type": "function",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Arrancar",
+    "func": "// Arranca la simulación con la orden activa que publica el MES.\nconst o = flow.get('orden_activa');\nif (!o || !o.codigo) {\n    node.warn('No hay orden activa: inicie un lote en el MES (Órdenes > Iniciar).');\n    return null;\n}\nconst ref = {\n    'YB-200': { envase: 'bolsas', maquina: 'on_maquina_bolsas', velocidad: 30, porEmpaque: 120 },\n    'YV-150': { envase: 'vasos', maquina: 'on_envasadora', velocidad: 45, porEmpaque: 24 },\n    'YV-300': { envase: 'vasos', maquina: 'on_envasadora', velocidad: 35, porEmpaque: 20 }\n}[o.referencia];\nconst s = { ...ref, codigo: o.codigo, meta: o.unidades_plan, llenadas: 0, buenas: 0, rechazados: 0, activo: true, parada: false };\nflow.set('sim', s);\nconst base = 'G1amp/NX-robot_Studio/plc/';\nnode.status({ fill: 'green', shape: 'dot', text: `${o.codigo} (${s.envase})` });\n// Contadores en cero y máquina encendida.\nreturn [[\n    { topic: base + `count_${s.envase}`, payload: 0 },\n    { topic: base + `count_${s.envase}_final_banda`, payload: 0 },\n    { topic: base + 'contador_cajas_finales', payload: 0 },\n    { topic: base + s.maquina, payload: true }\n]];",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 160,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0063"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0007",
+    "type": "inject",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Cada 2 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "2",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "str",
+    "x": 140,
+    "y": 220,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0008"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0008",
+    "type": "function",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Contar unidades",
+    "func": "// Simula la envasadora del lote en curso: cuenta unidades a velocidad acelerada.\nconst s = flow.get('sim');\nif (!s || !s.activo || s.parada) return null;\nconst base = 'G1amp/NX-robot_Studio/plc/';\nconst porTick = s.velocidad * (env.get('SIM_ACELERACION') || 20) * 2 / 60; // cada 2 s\ns.llenadas = Math.min(s.meta, s.llenadas + porTick);\ns.buenas = Math.floor(s.llenadas * 0.99);\nconst nuevos = (Math.floor(s.llenadas) - s.buenas) - (s.rechazados || 0);\nconst salida = [\n    { topic: base + `count_${s.envase}`, payload: Math.floor(s.llenadas) },\n    { topic: base + `count_${s.envase}_final_banda`, payload: s.buenas },\n    { topic: base + 'contador_cajas_finales', payload: Math.floor(s.buenas / s.porEmpaque) }\n];\nif (nuevos > 0) {\n    // Las controladoras de peso informan los rechazos con su causa.\n    const causas = ['peso_bajo', 'peso_bajo', 'peso_bajo', 'peso_alto', 'sellado'];\n    salida.push({ topic: base + 'rechazo', payload: { causa: causas[Math.floor(Math.random() * causas.length)], cantidad: nuevos } });\n    s.rechazados = (s.rechazados || 0) + nuevos;\n}\nif (s.llenadas >= s.meta) {\n    s.activo = false;\n    salida.push({ topic: base + s.maquina, payload: false });\n    node.status({ fill: 'blue', shape: 'dot', text: `${s.codigo}: terminado` });\n} else {\n    node.status({ fill: 'green', shape: 'dot', text: `${s.codigo}: ${Math.floor(s.llenadas)}/${s.meta}` });\n}\nflow.set('sim', s);\nreturn [salida];",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 220,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0063"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0009",
+    "type": "inject",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Parar máquina",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "parar",
+    "payloadType": "str",
+    "x": 150,
+    "y": 280,
+    "wires": [
+      [
+        "5e1a0c7d2b3f000b"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f000a",
+    "type": "inject",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Reanudar máquina",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "reanudar",
+    "payloadType": "str",
+    "x": 160,
+    "y": 320,
+    "wires": [
+      [
+        "5e1a0c7d2b3f000b"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f000b",
+    "type": "function",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Parada",
+    "func": "// Detiene o reanuda la máquina simulada; el MES cuenta el tiempo detenido como parada.\nconst s = flow.get('sim');\nif (!s || !s.activo) return null;\ns.parada = msg.payload === 'parar';\nflow.set('sim', s);\nnode.status({ fill: s.parada ? 'red' : 'green', shape: 'dot', text: s.parada ? 'máquina detenida' : 'en marcha' });\nreturn { topic: 'G1amp/NX-robot_Studio/plc/' + s.maquina, payload: !s.parada };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 300,
+    "wires": [
+      [
+        "5e1a0c7d2b3f0063"
+      ]
+    ]
+  },
+  {
+    "id": "5e1a0c7d2b3f0063",
+    "type": "mqtt out",
+    "z": "5e1a0c7d2b3f0001",
+    "name": "Tópicos del PLC",
+    "topic": "",
+    "qos": "0",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "9862802cb245b250",
+    "x": 660,
+    "y": 200,
+    "wires": []
+  }
+]

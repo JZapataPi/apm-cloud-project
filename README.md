@@ -18,6 +18,9 @@ apm-cloud-project/
 ├── compose.yaml            # Node-RED service definition
 ├── .gitignore              # keeps secrets and runtime data out of Git
 ├── .env.example            # environment template (placeholders only)
+├── mes/                    # Cremia MES/ERP: backend, frontend, Node-RED bridge (see mes/README.md)
+├── scripts/
+│   └── respaldo_db.sh      # PostgreSQL backup to Huawei Cloud OBS
 └── node-red-data/          # bind-mounted to the container's /data
     ├── settings.js         # Node-RED runtime settings (tracked)
     ├── flows.json          # your flow definition (tracked — your work)
@@ -215,9 +218,26 @@ Use the ECS editor only to (re)enter credentials, not to diverge the flows.
 
 ---
 
+## MES/ERP services
+
+`compose.yaml` also runs the Cremia MES/ERP in three containers: `db`
+(PostgreSQL), `mes-api` (FastAPI backend) and `mes-web` (nginx frontend on
+`127.0.0.1:8080`). The MES never talks to the PLC or the digital twin directly:
+Node-RED is the only bridge, calling `http://mes-api:8000/api/planta` inside the
+Docker network with the `MES_API_KEY` header.
+
+```bash
+cp .env.example .env     # fill POSTGRES_PASSWORD, MES_SECRET_KEY, MES_API_KEY, MES_ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Import `mes/nodered/puente-mes.json` in the Node-RED editor to connect the
+SCADA with the MES. Details, the MQTT contract and backups: [mes/README.md](mes/README.md).
+
+---
+
 ## Out of scope (for now)
 
-No CI/CD, automatic deployment, OBS backups or production security hardening yet.
-This structure is intentionally compatible with adding them later. HiveMQ, a
-database and other services will be external; this Compose file runs Node-RED
-only.
+No CI/CD, automatic deployment or production security hardening yet. This
+structure is intentionally compatible with adding them later. The MQTT broker is
+external.
