@@ -180,6 +180,8 @@ class OrdenProduccion(Base):
     consumos: Mapped[list["Consumo"]] = relationship(back_populates="orden")
     paradas: Mapped[list["Parada"]] = relationship(back_populates="orden", order_by="Parada.inicio",
                                                    cascade="all, delete-orphan")
+    rechazos: Mapped[list["Rechazo"]] = relationship(back_populates="orden", order_by="Rechazo.ts")
+    fases: Mapped[list["FaseLote"]] = relationship(back_populates="orden", order_by="FaseLote.ts")
 
 
 class Parada(Base):
@@ -291,3 +293,94 @@ class Auditoria(Base):
     antes: Mapped[str] = mapped_column(Text, default="")
     despues: Mapped[str] = mapped_column(Text, default="")
     motivo: Mapped[str] = mapped_column(Text, default="")
+
+
+class Rechazo(Base):
+    """Unidades que las controladoras de peso (CK-401, CK-402) o la inspección retiran del lote, por causa."""
+
+    __tablename__ = "rechazos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id"))
+    causa: Mapped[str] = mapped_column(String(30))
+    cantidad: Mapped[int] = mapped_column(Integer)
+    origen: Mapped[str] = mapped_column(String(20), default="usuario")  # planta o usuario
+    usuario: Mapped[str] = mapped_column(String(40), default="")
+    ts: Mapped[datetime] = mapped_column(DateTime, default=ahora)
+    orden: Mapped[OrdenProduccion] = relationship(back_populates="rechazos")
+
+
+class FaseLote(Base):
+    """Momento en que el lote alcanza un estado de fase de ISA-88 (Recetas y lotes, 7.2)."""
+
+    __tablename__ = "fases_lote"
+    __table_args__ = (UniqueConstraint("orden_id", "fase"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id"))
+    fase: Mapped[str] = mapped_column(String(30))
+    ts: Mapped[datetime] = mapped_column(DateTime, default=ahora)
+    origen: Mapped[str] = mapped_column(String(20), default="planta")
+    orden: Mapped[OrdenProduccion] = relationship(back_populates="fases")
+
+
+class RecepcionLeche(Base):
+    """Recepción diaria de leche de un proveedor hacia un tanque (TK-101 lote 1, TK-102 lote 2)."""
+
+    __tablename__ = "recepciones_leche"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(40), unique=True)
+    fecha: Mapped[datetime] = mapped_column(DateTime, default=ahora)
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
+    tanque: Mapped[str] = mapped_column(String(10))
+    usuario: Mapped[str] = mapped_column(String(40), default="")
+    lote_material_id: Mapped[int | None] = mapped_column(ForeignKey("lotes_material.id"), nullable=True)
+    proveedor: Mapped[Proveedor] = relationship()
+    lote: Mapped[LoteMaterial | None] = relationship()
+    cantinas: Mapped[list["Cantina"]] = relationship(back_populates="recepcion", cascade="all, delete-orphan",
+                                                     order_by="Cantina.numero")
+
+
+class Cantina(Base):
+    """Análisis de laboratorio de una cantina de 40 L (Decreto 616 de 2006)."""
+
+    __tablename__ = "cantinas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recepcion_id: Mapped[int] = mapped_column(ForeignKey("recepciones_leche.id"))
+    numero: Mapped[int] = mapped_column(Integer)
+    litros: Mapped[float] = mapped_column(Float, default=40.0)
+    acidez: Mapped[float] = mapped_column(Float)  # % de ácido láctico
+    densidad: Mapped[float] = mapped_column(Float)  # g/mL a 15 °C
+    grasa: Mapped[float] = mapped_column(Float)  # %
+    solidos_totales: Mapped[float] = mapped_column(Float)  # %
+    ph: Mapped[float | None] = mapped_column(Float, nullable=True)
+    alcohol_negativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    antibioticos_negativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    aceptada: Mapped[bool] = mapped_column(Boolean, default=True)
+    motivo: Mapped[str] = mapped_column(Text, default="")
+    recepcion: Mapped[RecepcionLeche] = relationship(back_populates="cantinas")
+
+
+class OrdenCompra(Base):
+    __tablename__ = "ordenes_compra"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(20), unique=True)
+    proveedor_id: Mapped[int] = mapped_column(ForeignKey("proveedores.id"))
+    fecha: Mapped[date] = mapped_column(Date)
+    fecha_entrega: Mapped[date] = mapped_column(Date)
+    estado: Mapped[str] = mapped_column(String(20), default="abierta")  # abierta, recibida, anulada
+    creada_por: Mapped[str] = mapped_column(String(40), default="")
+    proveedor: Mapped[Proveedor] = relationship()
+    lineas: Mapped[list["OrdenCompraLinea"]] = relationship(back_populates="orden_compra",
+                                                            cascade="all, delete-orphan")
+
+
+class OrdenCompraLinea(Base):
+    __tablename__ = "ordenes_compra_lineas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    orden_compra_id: Mapped[int] = mapped_column(ForeignKey("ordenes_compra.id"))
+    material_id: Mapped[int] = mapped_column(ForeignKey("materiales.id"))
+    cantidad: Mapped[float] = mapped_column(Float)
+    costo_unitario: Mapped[float] = mapped_column(Float)
+    lote_material_id: Mapped[int | None] = mapped_column(ForeignKey("lotes_material.id"), nullable=True)
+    orden_compra: Mapped[OrdenCompra] = relationship(back_populates="lineas")
+    material: Mapped[Material] = relationship()
+    lote: Mapped[LoteMaterial | None] = relationship()

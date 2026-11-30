@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 
 from .models import EventoLote, OrdenProduccion
 from .servicios import (ErrorNegocio, abrir_parada, aplicar_medicion, cerrar_parada, orden_en_proceso,
-                        registrar_evento)
+                        registrar_evento, registrar_fase, registrar_rechazo)
 
-TIPOS = {"conteo_llenadas", "conteo_buenas", "empaques", "maquina", "medicion", "fase", "alarma"}
+TIPOS = {"conteo_llenadas", "conteo_buenas", "empaques", "maquina", "medicion", "fase", "rechazo", "alarma"}
 
 
 def tipo_envase(codigo_referencia: str) -> str:
@@ -71,6 +71,10 @@ def procesar(db: Session, tipo: str, datos: dict, origen: str, mensaje_id: str |
             datos = {"encendida": encendida}
         elif tipo == "medicion":
             aplicar_medicion(orden, datos["nombre"], a_numero(datos["valor"]))
+        elif tipo == "fase":
+            registrar_fase(db, orden, datos["nombre"], "planta", ts=ts)
+        elif tipo == "rechazo":
+            registrar_rechazo(db, orden, datos["causa"], int(a_numero(datos.get("cantidad", 1))), "planta", ts=ts)
 
     ev = registrar_evento(db, orden if aplica else None, origen, tipo, datos, mensaje_id)
     if ev is not None:

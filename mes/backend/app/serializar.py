@@ -2,7 +2,8 @@
 import json
 
 from .models import Instrumento, LoteMaterial, OrdenProduccion, Parada, Pedido, RecetaMaestra
-from .servicios import CAUSAS_PARADA, calcular_oee, costo_lote, no_conforme
+from .servicios import (CAUSAS_PARADA, calcular_oee, costo_lote, fase_actual, no_conforme, resumen_rechazos,
+                        tiempos_fase)
 
 
 def orden_resumen(o: OrdenProduccion) -> dict:
@@ -12,6 +13,7 @@ def orden_resumen(o: OrdenProduccion) -> dict:
         "secuencia": o.secuencia, "estado": o.estado, "litros_leche": o.litros_leche,
         "unidades_plan": o.unidades_plan, "unidades_llenadas": o.unidades_llenadas,
         "unidades_buenas": o.unidades_buenas, "empaques": o.empaques, "no_conforme": no_conforme(o),
+        "fase": fase_actual(o),
         "oee": None if oee is None else {
             "planeado_min": oee.planeado_min, "operando_min": oee.operando_min,
             "disponibilidad": oee.disponibilidad, "rendimiento": oee.rendimiento, "calidad": oee.calidad,
@@ -30,6 +32,11 @@ def orden_detalle(o: OrdenProduccion) -> dict:
         "ph_corte": o.ph_corte, "acidez_th": o.acidez_th, "temp_envasado": o.temp_envasado,
         "temp_enfriamiento_4h": o.temp_enfriamiento_4h,
         "paradas": [parada(p) for p in o.paradas],
+        "rechazos": resumen_rechazos(o),
+        "tiempos_fase": tiempos_fase(o),
+        "fases_registradas": [f.fase for f in o.fases],
+        # Rendimiento del lote (Recetas y lotes, 9.3): litros envasados conformes por litro de leche.
+        "rendimiento_leche": o.unidades_buenas * o.referencia.volumen_ml / 1000 / o.litros_leche if o.litros_leche else None,
         "motivo_retencion": o.motivo_retencion, "creada_por": o.creada_por, "liberada_por": o.liberada_por,
         "costo": costo_lote(o),
         "eventos": [{"ts": e.ts, "origen": e.origen, "tipo": e.tipo, "detalle": json.loads(e.detalle or "{}")}

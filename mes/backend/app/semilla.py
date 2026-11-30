@@ -14,7 +14,9 @@ from .models import (
     Cliente,
     Instrumento,
     Material,
+    FaseLote,
     Parada,
+    Rechazo,
     Pedido,
     PedidoLinea,
     Proveedor,
@@ -25,6 +27,7 @@ from .models import (
     Usuario,
 )
 from .seguridad import hash_clave
+from . import recepcion
 from . import servicios as s
 
 MATERIALES = [
@@ -206,6 +209,13 @@ def _datos_demo(db, mats, refs, prov_leche, prov_ins, prov_env, clientes):
         t = inicio + timedelta(minutes=minuto)
         db.add(Parada(orden=o1, maquina="EMP-401", inicio=t, fin=t + timedelta(minutes=duracion), causa=causa,
                       clasificada_por="operador"))
+    # Programa del lote 1 (Recetas y lotes, 7.4): carga a las 8:05 y envasado de 15:05 a 17:10.
+    for minuto, fase in ((0, "leche_aprobada"), (24, "base_preparada"), (119, "pasteurizado"),
+                         (389, "fermentado_conforme"), (419, "acondicionado")):
+        db.add(FaseLote(orden=o1, fase=fase, ts=inicio.replace(hour=8, minute=5) + timedelta(minutes=minuto)))
+    db.add_all([Rechazo(orden=o1, causa="peso_bajo", cantidad=28, origen="planta", ts=inicio + timedelta(minutes=40)),
+                Rechazo(orden=o1, causa="sellado", cantidad=12, origen="usuario", usuario="calidad",
+                        ts=inicio + timedelta(minutes=90))])
     o1.temp_pasteurizacion_min, o1.sostenimiento_min, o1.ph_corte, o1.acidez_th, o1.temp_envasado = 86.4, 7.2, 4.5, 84, 17.5
     s.cambiar_estado(db, o1, "terminar_envasado", "operador")
     s.liberar_lote(db, o1, "calidad")
@@ -223,6 +233,24 @@ def _datos_demo(db, mats, refs, prov_leche, prov_ins, prov_env, clientes):
         db.add(Parada(orden=o2, maquina="LL-402", inicio=t, fin=t + timedelta(minutes=duracion), causa=causa))
     o2.temp_pasteurizacion_min, o2.sostenimiento_min, o2.ph_corte, o2.temp_envasado = 86.9, 7.0, 4.6, 14.2
     o2.temp_enfriamiento_4h = 13.8
+    # Lote 2: carga a las 15:45, incubación nocturna, acidez confirmada a las 7:00 y envasado a las 10:00.
+    carga2 = datetime.combine(ayer, datetime.min.time()).replace(hour=15, minute=45)
+    for ts, fase in ((carga2, "leche_aprobada"), (carga2 + timedelta(minutes=24), "base_preparada"),
+                     (carga2 + timedelta(minutes=119), "pasteurizado"),
+                     (inicio2.replace(hour=7, minute=0), "fermentado_conforme"),
+                     (inicio2.replace(hour=7, minute=25), "acondicionado")):
+        db.add(FaseLote(orden=o2, fase=fase, ts=ts))
+    db.add_all([Rechazo(orden=o2, causa="peso_bajo", cantidad=30, origen="planta", ts=inicio2 + timedelta(minutes=30)),
+                Rechazo(orden=o2, causa="tapa", cantidad=22, origen="planta", ts=inicio2 + timedelta(minutes=60)),
+                Rechazo(orden=o2, causa="peso_alto", cantidad=14, origen="planta", ts=inicio2 + timedelta(minutes=80))])
+
+    # Leche de hoy: 14 cantinas a TK-101 (lote 1) y 14 a TK-102 (lote 2); una cantina con antibióticos.
+    manana = datetime.combine(hoy, datetime.min.time()).replace(hour=7, minute=20)
+    for tanque, rechazada in (("TK-101", None), ("TK-102", 9)):
+        cantinas = [{"numero": i, "litros": 40, "acidez": 0.14 + (i % 4) * 0.01, "densidad": 1.030 + (i % 3) * 0.001,
+                     "grasa": 3.3 + (i % 5) * 0.1, "solidos_totales": 11.8 + (i % 4) * 0.2, "ph": 6.65 + (i % 3) * 0.05,
+                     "antibioticos_negativo": i != rechazada} for i in range(1, 15)]
+        recepcion.recibir_leche(db, prov_leche, tanque, cantinas, "operador", fecha=manana)
     s.cambiar_estado(db, o2, "terminar_envasado", "operador")
 
     # Programa de hoy.

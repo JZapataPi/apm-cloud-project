@@ -22,6 +22,7 @@ PERMISOS = {
     "instrumentos_calibrar": {"calidad"},
     "inventario_recibir": {"compras", "operador"},
     "pedidos": {"gerencia", "compras"},
+    "compras": {"compras", "gerencia"},
     "auditoria": {"gerencia", "calidad"},
 }
 

@@ -127,6 +127,8 @@ def catalogos(db: Session = Depends(get_db), _u=Depends(requiere("ver"))):
         "proveedores": [{"id": p.id, "nombre": p.nombre, "tipo": p.tipo} for p in db.scalars(select(Proveedor))],
         "clientes": [{"id": c.id, "nombre": c.nombre, "ciudad": c.ciudad} for c in db.scalars(select(Cliente))],
         "causas_parada": [{"codigo": k, "nombre": v} for k, v in s.CAUSAS_PARADA.items()],
+        "causas_rechazo": [{"codigo": k, "nombre": v} for k, v in s.CAUSAS_RECHAZO.items()],
+        "fases": [{"codigo": k, "nombre": v} for k, v in s.FASES.items()],
     }
 
 

@@ -28,8 +28,20 @@ Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/
 - **Órdenes y lotes**: código `REF-AAAAMMDD-N`, máximo dos lotes por día; estados
   programada → liberada → en proceso → envasado → liberado / retenido. Una orden no se
   libera a planta si el inventario aprobado no alcanza para su receta de control.
+- **Plan semanal (ERP)**: propone los 12 lotes siguientes del ciclo de 10 lotes
+  (Recetas y lotes, 7.5), de lunes a sábado, y crea las órdenes que falten. El día del ciclo
+  se deduce de lo último programado.
+- **Recepción de leche por cantina**: análisis de cada cantina (acidez, densidad, grasa,
+  sólidos, pH, alcohol y antibióticos, Decreto 616 de 2006); solo la leche aceptada entra a
+  TK-101 o TK-102 como un lote. El lote 1 consume la leche de TK-101 y el lote 2 la de
+  TK-102, y la genealogía muestra el tanque y las cantinas.
 - **Registro de lote**: eventos de planta (conteos, estado de máquina, mediciones) con
   identificador único para no duplicar reenvíos; mediciones manuales de Calidad.
+- **Fases ISA-88** (Recetas y lotes, 7.2): Leche aprobada → Base preparada → Pasteurizado →
+  Fermentado conforme → Acondicionado → Envasado, con su hora y duración; el tablero muestra
+  la fase del lote en proceso y el tiempo de ciclo del lote 1 frente a la meta de 563 min.
+- **Rechazos por causa**: las unidades no conformes se clasifican (peso bajo o alto, sellado,
+  tapa, código); lo que falta por clasificar aparece como «sin clasificar». Pareto en el tablero.
 - **Paradas**: cada vez que la máquina de envasado se detiene durante un lote queda una
   parada (máquina, inicio, duración); el operario le asigna la causa y puede anotar paradas
   sin señal. El apagado al terminar el lote marca el fin del envasado y no cuenta como parada.
@@ -42,10 +54,16 @@ Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/
   verifican en cada turno, así que antes de liberar un lote hay que registrar su verificación.
 - **Indicadores con meta** en el tablero: OEE (82 %) y su desglose (92 / 90 / 98,5 %),
   producto no conforme (≤ 1,5 %), cumplimiento del plan (≥ 95 %), lotes liberados a la
-  primera (≥ 98 %), lotes por día (2) y Pareto de paradas por causa.
+  primera (≥ 98 %), lotes por día (2), unidades conformes por operario al día (1.301),
+  tiempo de ciclo y Pareto de paradas y de rechazos por causa.
+- **Compras (ERP)**: órdenes de compra por proveedor con lo que falta para lo programado,
+  descontando el inventario y lo que ya está en camino; al recibirlas entran los lotes.
+- **Reportes**: producción por día y turno (A 7:00–14:00, B 12:00–19:00) con OEE; producción,
+  ventas, costo de materiales y margen por referencia; horas de operación, paradas, MTBF y
+  MTTR por máquina para el mantenimiento preventivo.
 - **OEE** por lote = disponibilidad × rendimiento × calidad.
-- **Inventario FEFO**: recepción de materia prima en cuarentena, consumo por lote y
-  producto terminado con vencimiento a 21 días.
+- **Inventario FEFO**: recepción de materia prima, consumo por lote y producto terminado
+  con vencimiento a 21 días.
 - **Pedidos y despachos** FEFO, exportación CSV y **genealogía** hacia atrás
   (lotes de insumos) y hacia adelante (clientes).
 - **Usuarios y roles**: admin, gerencia, jefe de producción, calidad, operador, compras.
@@ -162,6 +180,8 @@ La pestaña **Puente MES** tiene dos partes:
 | `contador_cajas_finales` | `empaques` | cajas o canastas |
 | `on_maquina_bolsas` | `maquina`, envase bolsas | inicio de envasado y paradas |
 | `on_envasadora` | `maquina`, envase vasos | inicio de envasado y paradas |
+| `fase` (**propuesto**) | `fase`; payload: `leche_aprobada`, `base_preparada`, `pasteurizado`, `fermentado_conforme` o `acondicionado` | fase ISA-88 del lote |
+| `rechazo` (**propuesto**) | `rechazo`; payload JSON `{"causa": "peso_bajo", "cantidad": 3}` | rechazos por causa |
 
 Un conteo de la máquina que no corresponde al envase del lote en proceso se guarda en
 el registro, pero no cambia la orden.
@@ -173,7 +193,8 @@ mostrará el acumulado de lotes anteriores.
 ### Probar sin PLC ni gemelo digital
 
 `mes/nodered/simulador-planta.json` es un flujo con botones que publica en los mismos
-tópicos del PLC (encender máquina, contar unidades, apagar). Importarlo solo cuando el
+tópicos del PLC (encender máquina, contar unidades y rechazos, parar, reanudar y apagar al
+terminar). Toma la orden activa que publica el MES. Importarlo solo cuando el
 gemelo digital esté apagado, para no mezclar datos.
 
 ### Lo que publica el MES
@@ -200,9 +221,10 @@ unidades planeadas, máquina, ingredientes escalados y parámetros por fase).
 {"tipo": "medicion", "datos": {"nombre": "ph_corte", "valor": 4.52}}
 ```
 
-Tipos: `conteo_llenadas`, `conteo_buenas`, `empaques`, `maquina`, `medicion`, `fase`,
+Tipos: `conteo_llenadas`, `conteo_buenas`, `empaques`, `maquina`, `medicion`, `fase`
+(`{"nombre": "pasteurizado"}`), `rechazo` (`{"causa": "peso_bajo", "cantidad": 3}`) y
 `alarma`. Mediciones: `temp_pasteurizacion_min`, `sostenimiento_min`, `ph_corte`,
-`acidez_th`, `temp_envasado`. Respuesta: `{"registrado": true, "duplicado": false}`;
+`acidez_th`, `temp_envasado`, `temp_enfriamiento_4h`. Respuesta: `{"registrado": true, "duplicado": false}`;
 si el `mensaje_id` ya llegó antes, `{"registrado": false, "duplicado": true}`.
 
 ## Estructura
@@ -213,10 +235,14 @@ mes/
 │   ├── app/
 │   │   ├── main.py         # aplicación, sesiones, salud
 │   │   ├── models.py       # tablas (ISA-95 / ISA-88)
-│   │   ├── servicios.py    # reglas de negocio: recetas, órdenes, FEFO, OEE, liberación
+│   │   ├── servicios.py    # reglas de negocio: recetas, órdenes, FEFO, fases, OEE, liberación
+│   │   ├── recepcion.py    # recepción de leche por cantina
+│   │   ├── planeacion.py   # plan semanal y compras
+│   │   ├── reportes.py     # producción por turno, margen por referencia, horas por máquina
 │   │   ├── integracion.py  # mensajes de planta
 │   │   ├── planta.py       # API para Node-RED
-│   │   ├── rutas.py        # API para el frontend
+│   │   ├── rutas.py        # API para el frontend (MES)
+│   │   ├── rutas_erp.py    # API para el frontend (leche, plan, compras, reportes)
 │   │   ├── seguridad.py    # roles y permisos
 │   │   └── semilla.py      # datos iniciales y de demostración
 │   └── tests/

@@ -16,11 +16,17 @@ from .models import (
     Consumo,
     Despacho,
     EventoLote,
+    FaseLote,
     Instrumento,
     LoteMaterial,
+    Material,
+    OrdenCompra,
+    OrdenCompraLinea,
     OrdenProduccion,
     Parada,
     Pedido,
+    Rechazo,
+    RecepcionLeche,
     RecetaIngrediente,
     RecetaMaestra,
     RecetaParametro,
@@ -50,11 +56,34 @@ CAUSAS_PARADA = {
     "otra": "Otra",
 }
 
+# Causas de rechazo de unidades (Recetas y lotes, 8.2 y 8.4).
+CAUSAS_RECHAZO = {
+    "peso_bajo": "Peso bajo (CK-401 / CK-402)",
+    "peso_alto": "Peso alto (CK-401 / CK-402)",
+    "sellado": "Sellado defectuoso o fuga",
+    "tapa": "Tapa ausente o mal sellada (ZS-403)",
+    "codigo": "Código o vencimiento ilegible",
+    "otra": "Otra",
+}
+
+# Estados de fase del lote entre la liberación de la orden y el envasado (ISA-88; Recetas y lotes, 7.2).
+FASES = {
+    "leche_aprobada": "Leche aprobada",
+    "base_preparada": "Base preparada",
+    "pasteurizado": "Pasteurizado",
+    "fermentado_conforme": "Fermentado conforme",
+    "acondicionado": "Acondicionado",
+}
+
+# Operarios de la línea en el estado propuesto (herramientas/parametros.yaml).
+OPERARIOS = 5
+
 # Metas de los indicadores de gestión (documento de necesidades de información, sección 6,
 # y herramientas/parametros.yaml: oee_meta).
 METAS = {
     "oee": 0.82, "disponibilidad": 0.92, "rendimiento": 0.90, "calidad": 0.985,
     "no_conforme": 0.015, "cumplimiento_plan": 0.95, "liberados_primera": 0.98, "lotes_dia": 2,
+    "tiempo_ciclo": 563, "unidades_operario": 1301,
 }
 
 
@@ -145,6 +174,10 @@ def crear_orden(db: Session, referencia: Referencia, fecha: date, secuencia: int
     codigo = codigo_lote(referencia, fecha, secuencia)
     if db.scalar(select(OrdenProduccion).where(OrdenProduccion.codigo == codigo)):
         raise ErrorNegocio(f"Ya existe el lote {codigo}.")
+    ocupado = db.scalar(select(OrdenProduccion).where(OrdenProduccion.fecha == fecha,
+                                                      OrdenProduccion.secuencia == secuencia))
+    if ocupado:
+        raise ErrorNegocio(f"El lote {secuencia} del {fecha:%d/%m/%Y} ya está programado ({ocupado.codigo}).")
     receta = receta_aprobada(db, referencia.id)
     if receta is None:
         raise ErrorNegocio(f"{referencia.codigo} no tiene una receta maestra aprobada.")
@@ -218,6 +251,12 @@ def consumir_insumos(db: Session, orden: OrdenProduccion, usuario: str) -> list[
                    LoteMaterial.material.has(codigo=ing["material"]))
             .order_by(LoteMaterial.vencimiento.is_(None), LoteMaterial.vencimiento, LoteMaterial.id)
         ).all()
+        if ing["material"] == "LECHE":
+            # El lote 1 se carga desde TK-101 y el lote 2 desde TK-102; dentro de cada tanque, FEFO.
+            tanque = "TK-101" if orden.secuencia == 1 else "TK-102"
+            de_tanque = {r.lote_material_id: r.tanque for r in db.scalars(select(RecepcionLeche).where(
+                RecepcionLeche.lote_material_id.in_([l.id for l in lotes])))}
+            lotes.sort(key=lambda l: de_tanque.get(l.id) != tanque)
         for lote in lotes:
             if pendiente <= 1e-9:
                 break
@@ -318,6 +357,89 @@ def clasificar_parada(db: Session, parada: Parada, causa: str, comentario: str, 
     antes = parada.causa
     parada.causa, parada.comentario, parada.clasificada_por = causa, comentario, usuario
     auditar(db, usuario, "parada", parada.id, "clasificar", antes, causa, comentario)
+
+
+# ---------------------------------------------------------------- Rechazos
+
+
+def registrar_rechazo(db: Session, orden: OrdenProduccion, causa: str, cantidad: int, origen: str,
+                      usuario: str = "", ts: datetime | None = None) -> Rechazo:
+    if causa not in CAUSAS_RECHAZO:
+        raise ErrorNegocio(f"Causa de rechazo desconocida: {causa}.")
+    if cantidad <= 0:
+        raise ErrorNegocio("La cantidad rechazada debe ser mayor que cero.")
+    no_conformes = max(orden.unidades_llenadas - orden.unidades_buenas, 0)
+    clasificadas = sum(r.cantidad for r in orden.rechazos)
+    if origen == "usuario" and clasificadas + cantidad > no_conformes:
+        raise ErrorNegocio(f"El lote tiene {no_conformes} unidades no conformes y ya hay {clasificadas} clasificadas.")
+    r = Rechazo(orden=orden, causa=causa, cantidad=cantidad, origen=origen, usuario=usuario, ts=ts or datetime.now())
+    db.add(r)
+    if origen == "usuario":
+        auditar(db, usuario, "orden", orden.codigo, "registrar_rechazo", "", f"{cantidad} · {CAUSAS_RECHAZO[causa]}")
+    return r
+
+
+def resumen_rechazos(orden: OrdenProduccion) -> list[dict]:
+    """Unidades no conformes del lote por causa; lo que falta por clasificar aparece como «sin clasificar»."""
+    por_causa: dict[str, int] = {}
+    for r in orden.rechazos:
+        por_causa[r.causa] = por_causa.get(r.causa, 0) + r.cantidad
+    pendiente = max(orden.unidades_llenadas - orden.unidades_buenas, 0) - sum(por_causa.values())
+    filas = [{"causa": c, "nombre": CAUSAS_RECHAZO[c], "cantidad": n} for c, n in por_causa.items()]
+    if pendiente > 0:
+        filas.append({"causa": "sin_clasificar", "nombre": "Sin clasificar", "cantidad": pendiente})
+    return sorted(filas, key=lambda f: -f["cantidad"])
+
+
+# ---------------------------------------------------------------- Fases ISA-88
+
+
+def registrar_fase(db: Session, orden: OrdenProduccion, fase: str, origen: str, usuario: str = "",
+                   ts: datetime | None = None) -> FaseLote:
+    """El lote alcanza un estado de fase. Las fases van en orden y no se repiten."""
+    if fase not in FASES:
+        raise ErrorNegocio(f"Fase desconocida: {fase}.")
+    if orden.estado != "en_proceso":
+        raise ErrorNegocio("Solo un lote en proceso cambia de fase.")
+    claves = list(FASES)
+    registradas = [f.fase for f in orden.fases]
+    if fase in registradas and origen == "planta":
+        # El nodo de borde puede reenviar la misma fase al reconectarse: no es un error.
+        return next(f for f in orden.fases if f.fase == fase)
+    if fase in registradas:
+        raise ErrorNegocio(f"El lote ya registró la fase «{FASES[fase]}».")
+    if registradas and claves.index(fase) < max(claves.index(f) for f in registradas):
+        raise ErrorNegocio(f"La fase «{FASES[fase]}» es anterior a la fase actual del lote.")
+    f = FaseLote(orden=orden, fase=fase, ts=ts or datetime.now(), origen=origen)
+    db.add(f)
+    if origen == "usuario":
+        auditar(db, usuario, "orden", orden.codigo, "registrar_fase", "", FASES[fase])
+    return f
+
+
+def fase_actual(orden: OrdenProduccion) -> str | None:
+    """Fase en la que está el lote ahora, para el tablero."""
+    if orden.estado != "en_proceso":
+        return None
+    if orden.envasado_inicio is not None:
+        return "Envasando"
+    return FASES[orden.fases[-1].fase] if orden.fases else "Orden iniciada"
+
+
+def tiempos_fase(orden: OrdenProduccion) -> dict:
+    """Duración de cada fase hasta la siguiente, y tiempo de ciclo del lote hasta el fin del envasado."""
+    marcas = [(FASES[f.fase], f.ts) for f in orden.fases]
+    if orden.envasado_inicio:
+        marcas.append(("Envasado", orden.envasado_inicio))
+    filas = []
+    for i, (nombre, inicio) in enumerate(marcas):
+        fin = marcas[i + 1][1] if i + 1 < len(marcas) else (orden.envasado_fin if nombre == "Envasado" else None)
+        filas.append({"fase": nombre, "inicio": inicio, "fin": fin,
+                      "minutos": None if fin is None else round((fin - inicio).total_seconds() / 60.0, 1)})
+    ciclo = None
+    if orden.fases and orden.envasado_fin:
+        ciclo = round((orden.envasado_fin - orden.fases[0].ts).total_seconds() / 60.0, 1)
+    return {"fases": filas, "ciclo_min": ciclo}
 
 
 @dataclass
@@ -464,9 +586,15 @@ def retener_lote(db: Session, orden: OrdenProduccion, usuario: str, motivo: str)
 
 def genealogia(db: Session, orden: OrdenProduccion) -> dict:
     """Hacia atrás: lotes de leche e insumos. Hacia adelante: pedidos despachados con el lote."""
-    atras = [{"material": c.lote.material.nombre, "lote": c.lote.codigo,
-              "proveedor": c.lote.proveedor.nombre if c.lote.proveedor else "—",
-              "cantidad": c.cantidad, "unidad": c.lote.material.unidad} for c in orden.consumos]
+    recepciones = {r.lote_material_id: r for r in db.scalars(select(RecepcionLeche).where(
+        RecepcionLeche.lote_material_id.in_([c.lote_material_id for c in orden.consumos])))}
+    atras = []
+    for c in orden.consumos:
+        rec = recepciones.get(c.lote_material_id)
+        origen = f"{rec.tanque} · {sum(1 for x in rec.cantinas if x.aceptada)} cantinas ({rec.codigo})" if rec else ""
+        atras.append({"material": c.lote.material.nombre, "lote": c.lote.codigo,
+                      "proveedor": c.lote.proveedor.nombre if c.lote.proveedor else "—",
+                      "cantidad": c.cantidad, "unidad": c.lote.material.unidad, "origen": origen})
     adelante = []
     pt = db.scalar(select(LoteMaterial).where(LoteMaterial.orden_id == orden.id))
     if pt:
@@ -539,8 +667,12 @@ def requerimiento_materiales(db: Session) -> list[dict]:
         disponible = db.scalar(select(func.coalesce(func.sum(LoteMaterial.cantidad_disponible), 0.0))
                                .join(LoteMaterial.material)
                                .where(LoteMaterial.estado == "aprobado", LoteMaterial.material.has(codigo=codigo)))
+        en_compra = db.scalar(select(func.coalesce(func.sum(OrdenCompraLinea.cantidad), 0.0))
+                              .join(OrdenCompraLinea.orden_compra).join(OrdenCompraLinea.material)
+                              .where(OrdenCompra.estado == "abierta", Material.codigo == codigo))
         filas.append({"codigo": codigo, **n, "requerido": round(n["requerido"], 3), "disponible": round(disponible, 3),
-                      "comprar": round(max(n["requerido"] - disponible, 0.0), 3)})
+                      "en_compra": round(en_compra, 3),
+                      "comprar": round(max(n["requerido"] - disponible - en_compra, 0.0), 3)})
     return filas
 
 
@@ -584,11 +716,15 @@ def indicadores(db: Session, lotes: int = 10, dias: int = 7) -> dict:
     def fila(clave, nombre, valor, unidad="%", sentido="mayor"):
         meta = METAS[clave]
         # Se compara con la misma precisión que se muestra (0,1 % o 0,1 lotes).
-        v = None if valor is None else round(valor, 3 if unidad == "%" else 1)
+        v = None if valor is None else round(valor, 3 if unidad == "%" else 0 if unidad in ("und", "min") else 1)
         cumple = None if v is None else (v >= meta if sentido == "mayor" else v <= meta)
         return {"clave": clave, "nombre": nombre, "valor": valor, "meta": meta, "unidad": unidad,
                 "sentido": sentido, "cumple": cumple}
 
+    # El lote 2 espera la noche en el tanque; el tiempo de ciclo comparable es el del lote 1 (Recetas y lotes, 9.3).
+    ciclos = [c for c in (tiempos_fase(o)["ciclo_min"] for o in recientes if o.secuencia == 1) if c]
+    buenas_semana = db.scalar(select(func.coalesce(func.sum(OrdenProduccion.unidades_buenas), 0))
+                              .where(OrdenProduccion.estado.in_(TERMINADOS), OrdenProduccion.fecha > desde))
     filas = [
         fila("oee", "OEE de envasado", prom(x.oee for x in oees)),
         fila("disponibilidad", "Disponibilidad", prom(x.disponibilidad for x in oees)),
@@ -599,6 +735,10 @@ def indicadores(db: Session, lotes: int = 10, dias: int = 7) -> dict:
         fila("liberados_primera", "Lotes liberados a la primera", len(a_la_primera) / len(decididos) if decididos else None),
         fila("lotes_dia", f"Lotes por día de producción (últimos {dias} días)",
              prom(n for _, n in por_dia), unidad="lotes"),
+        fila("unidades_operario", f"Unidades conformes por operario al día ({OPERARIOS} operarios)",
+             buenas_semana / len(por_dia) / OPERARIOS if por_dia else None, unidad="und"),
+        fila("tiempo_ciclo", "Tiempo de ciclo del lote 1 (carga a fin del envasado)", prom(ciclos), unidad="min",
+             sentido="menor"),
     ]
 
     pareto: dict[str, float] = {}
@@ -608,5 +748,10 @@ def indicadores(db: Session, lotes: int = 10, dias: int = 7) -> dict:
                 pareto[p.causa] = pareto.get(p.causa, 0.0) + p.minutos
     paradas = sorted(({"causa": c, "nombre": CAUSAS_PARADA.get(c, c), "minutos": round(m, 1)} for c, m in pareto.items()),
                      key=lambda r: -r["minutos"])
+    rechazos: dict[str, int] = {}
+    for o in recientes:
+        for r in resumen_rechazos(o):
+            rechazos[r["nombre"]] = rechazos.get(r["nombre"], 0) + r["cantidad"]
+    rechazos_por_causa = sorted(({"nombre": n, "cantidad": c} for n, c in rechazos.items()), key=lambda r: -r["cantidad"])
     return {"lotes": len(recientes), "filas": filas, "paradas_por_causa": paradas,
-            "unidades_conformes": buenas}
+            "rechazos_por_causa": rechazos_por_causa, "unidades_conformes": buenas}

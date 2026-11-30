@@ -119,13 +119,14 @@ async function vTablero() {
         { t: "", f: (r) => (r.cumple === null ? `<span class="vacio">sin datos</span>` : r.cumple ? `<span class="ok">Cumple</span>` : `<span class="no">Por debajo</span>`) }],
         t.indicadores.filas)}</section>
       <section class="panel"><h2>Paradas del envasado por causa</h2>${pareto(t.indicadores.paradas_por_causa)}
+        <h2 style="margin-top:16px">Unidades rechazadas por causa</h2>${pareto(t.indicadores.rechazos_por_causa.map((r) => ({ nombre: r.nombre, minutos: r.cantidad })), "und")}
         ${t.instrumentos_vencidos.length ? `<h2 style="margin-top:16px">Calibraciones por vencer (15 días)</h2>${tabla([
           { t: "Instrumento", f: (i) => `<a href="#/instrumentos">${esc(i.tag)}</a>${i.critico ? " · crítico" : ""}` },
           { t: "Vence", f: (i) => `<span class="${i.vence < t.hoy ? "no" : ""}">${fecha(i.vence)}</span>` }], t.instrumentos_vencidos)}` : ""}</section>
     </div>
     <div class="dos">
       <section class="panel"><h2>En proceso</h2>${enProceso
-        ? `<p><a href="#/lote/${esc(enProceso.codigo)}">${esc(enProceso.codigo)}</a> · ${num(enProceso.unidades_buenas)} de ${num(enProceso.unidades_plan)} unidades conformes</p>`
+        ? `<p><a href="#/lote/${esc(enProceso.codigo)}">${esc(enProceso.codigo)}</a> · fase: <b>${esc(enProceso.fase || "—")}</b> · ${num(enProceso.unidades_buenas)} de ${num(enProceso.unidades_plan)} unidades conformes</p>`
         : `<p class="vacio">Ningún lote en proceso.</p>`}
         <h2>Programa de hoy</h2><div id="prog"></div></section>
       <section class="panel"><h2>Últimos lotes</h2><div id="ult"></div></section>
@@ -151,13 +152,13 @@ async function vTablero() {
 const indicador = (v, unidad) => (unidad === "%" ? pct(v) : v === null || v === undefined ? "—" : `${num(v, 1)} ${esc(unidad)}`);
 
 // Diagrama de Pareto sencillo: minutos de parada por causa, de mayor a menor.
-function pareto(filas) {
-  if (!filas.length) return `<p class="vacio">Sin paradas registradas.</p>`;
+function pareto(filas, unidad = "min") {
+  if (!filas.length) return `<p class="vacio">Sin registros.</p>`;
   const total = filas.reduce((a, f) => a + f.minutos, 0);
   return `<div class="pareto">${filas.map((f) => `
     <div class="pareto-fila"><span>${esc(f.nombre)}</span>
       <span class="pareto-barra"><i style="width:${(100 * f.minutos) / filas[0].minutos}%"></i></span>
-      <span class="num">${num(f.minutos, 1)} min · ${pct(f.minutos / total, 0)}</span></div>`).join("")}</div>`;
+      <span class="num">${num(f.minutos, unidad === "min" ? 1 : 0)} ${unidad} · ${pct(f.minutos / total, 0)}</span></div>`).join("")}</div>`;
 }
 
 async function vOrdenes() {
@@ -230,7 +231,22 @@ async function vLote(codigo) {
       <div class="kpi"><div class="t">Conformes</div><div class="v">${num(o.unidades_buenas)}</div><div class="n">${num(o.empaques)} empaques</div></div>
       <div class="kpi"><div class="t">No conforme</div><div class="v">${pct(o.no_conforme, 2)}</div><div class="n">meta: 1,5 %</div></div>
       <div class="kpi"><div class="t">OEE</div><div class="v">${pct(o.oee?.oee)}</div><div class="n">${o.oee ? `D ${pct(o.oee.disponibilidad)} · R ${pct(o.oee.rendimiento)} · C ${pct(o.oee.calidad)}` : "sin envasado"}</div></div>
+      <div class="kpi"><div class="t">Rendimiento</div><div class="v">${num(o.rendimiento_leche, 2)}</div><div class="n">L conformes por L de leche</div></div>
       <div class="kpi"><div class="t">Costo de materiales</div><div class="v">${o.costo ? cop(o.costo.por_unidad) : "—"}</div><div class="n">${o.costo ? `por unidad · total ${cop(o.costo.materiales)}` : "sin consumos"}</div></div>
+    </div>
+    <div class="dos">
+      <section class="panel"><h2>Fases del lote (ISA-88)${o.tiempos_fase.ciclo_min ? ` · ciclo de ${num(o.tiempos_fase.ciclo_min)} min` : ""}</h2>
+        <div id="fases"></div>
+        ${o.estado === "en_proceso" && puede("ordenes_operar") && siguienteFase(o) ? `
+        <div class="acciones"><button class="sec" data-fase="${siguienteFase(o).codigo}">Registrar «${esc(siguienteFase(o).nombre)}»</button></div>` : ""}</section>
+      <section class="panel"><h2>Unidades no conformes por causa</h2>
+        <div id="rechazos"></div>
+        ${puede("lote_medir") && o.unidades_llenadas > o.unidades_buenas && !["liberado", "cerrado"].includes(o.estado) ? `
+        <form id="fr" class="fila" style="margin-top:12px">
+          <label>Causa <select name="causa">${catalogos.causas_rechazo.map((c) => `<option value="${esc(c.codigo)}">${esc(c.nombre)}</option>`).join("")}</select></label>
+          <label>Unidades <input class="corto" name="cantidad" type="number" min="1" step="1" required></label>
+          <button class="sec">Clasificar</button>
+        </form>` : ""}</section>
     </div>
     <section class="panel"><h2>Paradas del envasado · ${num(o.minutos_parada, 1)} min</h2>
       <p class="nota">Las paradas llegan de la planta cuando la máquina se detiene; el operario les asigna la causa. Una parada sin señal se anota a mano.</p>
@@ -257,7 +273,9 @@ async function vLote(codigo) {
     </div>
     <div class="dos">
       <section class="panel"><h2>Genealogía hacia atrás</h2>${tabla([
-        { t: "Material", f: (g) => esc(g.material) }, { t: "Lote", f: (g) => esc(g.lote) }, { t: "Proveedor", f: (g) => esc(g.proveedor) },
+        { t: "Material", f: (g) => esc(g.material) },
+        { t: "Lote", f: (g) => `${esc(g.lote)}${g.origen ? `<div class="nota">${esc(g.origen)}</div>` : ""}` },
+        { t: "Proveedor", f: (g) => esc(g.proveedor) },
         { t: "Cantidad", num: 1, f: (g) => `${num(g.cantidad, g.cantidad < 10 ? 3 : 1)} ${esc(g.unidad)}` }], o.genealogia.atras)}</section>
       <section class="panel"><h2>Genealogía hacia adelante (despachos)</h2>${tabla([
         { t: "Pedido", f: (g) => esc(g.pedido) }, { t: "Cliente", f: (g) => esc(g.cliente) },
@@ -269,6 +287,20 @@ async function vLote(codigo) {
     <section class="panel"><h2>Parámetros de la receta</h2>${tabla([
       { t: "Fase", f: (p) => esc(p.fase) }, { t: "Parámetro", f: (p) => esc(p.nombre) }, { t: "Valor", f: (p) => `${esc(p.valor)} ${esc(p.unidad)}` }], rc.parametros)}</section>`;
 
+  $("#fases").innerHTML = tabla([
+    { t: "Fase", f: (f) => esc(f.fase) }, { t: "Inicio", f: (f) => fechaHora(f.inicio) },
+    { t: "Minutos", num: 1, f: (f) => (f.minutos === null ? "en curso" : num(f.minutos)) }], o.tiempos_fase.fases);
+  $("#rechazos").innerHTML = tabla([
+    { t: "Causa", f: (r) => `<span class="${r.causa === "sin_clasificar" ? "no" : ""}">${esc(r.nombre)}</span>` },
+    { t: "Unidades", num: 1, f: (r) => num(r.cantidad) }], o.rechazos);
+  vista.querySelector("[data-fase]")?.addEventListener("click", (e) =>
+    hacer(() => api(`/ordenes/${encodeURIComponent(o.codigo)}/fases`, { method: "POST", body: { fase: e.target.dataset.fase } }), "Fase registrada"));
+  $("#fr")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    hacer(() => api(`/ordenes/${encodeURIComponent(o.codigo)}/rechazos`, { method: "POST",
+      body: { causa: f.get("causa"), cantidad: Number(f.get("cantidad")) } }), "Rechazo clasificado");
+  });
   const clasificable = puede("ordenes_operar") && !["liberado", "cerrado"].includes(o.estado);
   $("#paradas").innerHTML = tabla([
     { t: "Inicio", f: (p) => fechaHora(p.inicio) }, { t: "Máquina", f: (p) => esc(p.maquina) },
@@ -300,6 +332,13 @@ async function vLote(codigo) {
     const f = new FormData(e.target);
     hacer(() => api(`${ruta}/mediciones`, { method: "POST", body: { nombre: f.get("nombre"), valor: Number(f.get("valor")) } }), "Medición registrada");
   });
+}
+
+// Siguiente fase ISA-88 que el lote puede registrar.
+function siguienteFase(o) {
+  const hechas = o.fases_registradas;
+  const ultima = Math.max(-1, ...hechas.map((h) => catalogos.fases.findIndex((f) => f.codigo === h)));
+  return catalogos.fases[ultima + 1] || null;
 }
 
 const causas = (actual) => catalogos.causas_parada
@@ -390,7 +429,7 @@ async function vInventario() {
     <section class="panel"><h2>Lotes disponibles</h2><div id="lotes"></div></section>`;
   $("#req").innerHTML = tabla([
     { t: "Insumo", f: (r) => esc(r.nombre) }, { t: "Requerido", num: 1, f: (r) => `${num(r.requerido, 2)} ${esc(r.unidad)}` },
-    { t: "Disponible", num: 1, f: (r) => num(r.disponible, 2) },
+    { t: "Disponible", num: 1, f: (r) => num(r.disponible, 2) }, { t: "En compra", num: 1, f: (r) => num(r.en_compra, 2) },
     { t: "Comprar", num: 1, f: (r) => (r.comprar > 0 ? `<b class="no">${num(r.comprar, 2)}</b>` : `<span class="ok">0</span>`) }], req);
   $("#lotes").innerHTML = tabla([
     { t: "Lote", f: (l) => esc(l.codigo) }, { t: "Material", f: (l) => esc(l.material_nombre) },
@@ -454,12 +493,174 @@ async function vAuditoria() {
       { t: "Antes", f: (a) => esc(a.antes) }, { t: "Después", f: (a) => esc(a.despues) }, { t: "Motivo", f: (a) => esc(a.motivo) }], filas)}</section>`;
 }
 
+// ------------------------------------------------------------ plan, leche, compras y reportes
+
+async function vPlan(params = "") {
+  const q = new URLSearchParams(params);
+  const p = await api(`/plan/propuesta?${q}`);
+  const nombreRef = (c) => catalogos.referencias.find((r) => r.codigo === c)?.nombre || c;
+  vista.innerHTML = `
+    <h1>Plan semanal de producción</h1>
+    <p class="sub">Ciclo de 10 lotes (Recetas y lotes, 7.5): 5 de YB-200, 3 de YV-150 y 2 de YV-300 en cinco días. La planta trabaja de lunes a sábado, así que una semana toma los 12 lotes siguientes del ciclo.</p>
+    <section class="panel"><h2>Ciclo</h2>${tabla([
+      { t: "Día del ciclo", f: (d) => d.dia }, { t: "Lote 1", f: (d) => esc(d.l1) }, { t: "Lote 2", f: (d) => esc(d.l2) }],
+      p.ciclo.map(([l1, l2], i) => ({ dia: i + 1, l1, l2 })))}</section>
+    <section class="panel"><h2>Propuesta</h2>
+      <form id="fq" class="fila">
+        <label>Desde <input type="date" name="desde" value="${esc(p.desde)}"></label>
+        <label>Empieza en el día del ciclo <select name="dia_ciclo">${[1, 2, 3, 4, 5].map((d) => `<option ${d === p.dia_ciclo ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+        <label>Lotes <input class="corto" type="number" name="lotes" min="1" max="24" value="${p.lotes.length}"></label>
+        <button class="sec">Ver propuesta</button>
+        ${puede("ordenes_programar") ? `<button type="button" id="crear">Programar los lotes nuevos</button>` : ""}
+      </form>
+      <p class="nota">El día del ciclo se sugiere a partir de los últimos días programados. Los lotes que ya existen no se tocan.</p>
+      <div id="prop"></div></section>`;
+  $("#prop").innerHTML = tabla([
+    { t: "Fecha", f: (l) => new Date(l.fecha + "T00:00").toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" }) },
+    { t: "Lote", f: (l) => l.secuencia }, { t: "Día del ciclo", f: (l) => l.dia_ciclo },
+    { t: "Referencia", f: (l) => `${esc(l.referencia)} · ${esc(nombreRef(l.referencia))}` },
+    { t: "Unidades", num: 1, f: (l) => num(l.unidades_plan) },
+    { t: "", f: (l) => (l.existente ? `<a href="#/lote/${esc(l.existente)}">${esc(l.existente)}</a> ya programado` : `<span class="ok">nuevo</span>`) }], p.lotes);
+  const leer = () => new URLSearchParams(new FormData($("#fq")));
+  $("#fq").addEventListener("submit", (e) => { e.preventDefault(); vPlan(leer().toString()).catch((err) => aviso(err.message, true)); });
+  $("#crear")?.addEventListener("click", async () => {
+    const f = leer();
+    try {
+      const creadas = await api("/plan", { method: "POST", body: { desde: f.get("desde"), dia_ciclo: Number(f.get("dia_ciclo")), lotes: Number(f.get("lotes")) } });
+      aviso(`${creadas.length} órdenes programadas`);
+      await vPlan(f.toString());
+    } catch (err) {
+      aviso(err.message, true);
+    }
+  });
+}
+
+const CAMPOS_CANTINA = [
+  ["acidez", "Acidez (% á. láctico)", 0.15, 0.01], ["densidad", "Densidad (g/mL)", 1.031, 0.001],
+  ["grasa", "Grasa (%)", 3.4, 0.1], ["solidos_totales", "Sólidos totales (%)", 12.0, 0.1], ["ph", "pH", 6.7, 0.01]];
+
+async function vLeche() {
+  const d = await api("/leche/recepciones");
+  const provs = catalogos.proveedores.filter((p) => p.tipo === "leche").map((p) => `<option value="${p.id}">${esc(p.nombre)}</option>`).join("");
+  const lim = (k) => { const l = d.limites[k]; return l.max === null ? `≥ ${num(l.min, 2)}` : `${num(l.min, 3)}–${num(l.max, 3)}`; };
+  vista.innerHTML = `
+    <h1>Recepción de leche por cantina</h1>
+    <p class="sub">Cada cantina se analiza antes de mezclarla (Decreto 616 de 2006). Solo la leche aceptada entra al tanque y queda como un lote ligado al proveedor, al tanque y a sus cantinas. El lote 1 se carga desde TK-101 y el lote 2 desde TK-102.</p>
+    ${puede("inventario_recibir") ? `
+    <section class="panel"><h2>Registrar recepción</h2>
+      <form id="f">
+        <div class="fila">
+          <label>Proveedor <select name="proveedor">${provs}</select></label>
+          <label>Tanque <select name="tanque">${Object.entries(d.tanques).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
+          <label>Cantinas <input class="corto" type="number" id="ncant" min="1" max="30" value="14"></label>
+        </div>
+        <div class="tabla" style="margin-top:10px"><table><thead><tr><th>N.º</th><th>Litros</th>
+          ${CAMPOS_CANTINA.map(([k, t]) => `<th>${esc(t)}<div class="nota">${lim(k)}</div></th>`).join("")}
+          <th>Alcohol negativo</th><th>Sin antibióticos</th></tr></thead><tbody id="cant"></tbody></table></div>
+        <div class="acciones"><button>Registrar análisis y recibir</button></div>
+      </form></section>` : ""}
+    <section class="panel"><h2>Recepciones recientes</h2><div id="lista"></div></section>`;
+  const filas = (n) => Array.from({ length: n }, (_, i) => `<tr><td>${i + 1}</td>
+    <td><input class="mini" name="litros" type="number" step="0.1" min="0" max="50" value="40"></td>
+    ${CAMPOS_CANTINA.map(([k, , v, paso]) => `<td><input class="mini" name="${k}" type="number" step="${paso}" value="${v}" required></td>`).join("")}
+    <td><input type="checkbox" name="alcohol" checked></td><td><input type="checkbox" name="antib" checked></td></tr>`).join("");
+  if ($("#cant")) {
+    $("#cant").innerHTML = filas(14);
+    $("#ncant").addEventListener("change", (e) => ($("#cant").innerHTML = filas(Math.max(1, Math.min(30, Number(e.target.value))))));
+    $("#f").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cantinas = [...$("#cant").querySelectorAll("tr")].map((tr, i) => {
+        const v = (n) => Number(tr.querySelector(`[name=${n}]`).value);
+        return { numero: i + 1, litros: v("litros"), acidez: v("acidez"), densidad: v("densidad"), grasa: v("grasa"),
+          solidos_totales: v("solidos_totales"), ph: v("ph"), alcohol_negativo: tr.querySelector("[name=alcohol]").checked,
+          antibioticos_negativo: tr.querySelector("[name=antib]").checked };
+      });
+      const f = new FormData(e.target);
+      hacer(() => api("/leche/recepciones", { method: "POST", body: { proveedor_id: Number(f.get("proveedor")), tanque: f.get("tanque"), cantinas } }),
+        "Recepción registrada");
+    });
+  }
+  $("#lista").innerHTML = tabla([
+    { t: "Recepción", f: (r) => `<b>${esc(r.codigo)}</b>` }, { t: "Fecha", f: (r) => fechaHora(r.fecha) },
+    { t: "Proveedor", f: (r) => esc(r.proveedor) }, { t: "Tanque", f: (r) => esc(r.tanque) },
+    { t: "Cantinas aceptadas", num: 1, f: (r) => `${r.aceptadas} de ${r.cantinas}` },
+    { t: "Litros aceptados", num: 1, f: (r) => num(r.litros_aceptados) },
+    { t: "Rechazadas", f: (r) => r.detalle.filter((c) => !c.aceptada).map((c) => `<span class="no">N.º ${c.numero}</span>: ${esc(c.motivo)}`).join("<br>") || "—" },
+    { t: "Lote de leche", f: (r) => esc(r.lote || "—") }], d.recepciones);
+}
+
+async function vCompras() {
+  const [ocs, req] = await Promise.all([api("/compras/ordenes"), api("/compras/requerimiento")]);
+  const faltan = req.filter((r) => r.comprar > 0);
+  vista.innerHTML = `
+    <h1>Compras</h1>
+    <p class="sub">Las órdenes de compra cubren lo que falta para las órdenes programadas, descontando el inventario aprobado y lo que ya está en camino. La leche no se compra por orden: llega cada mañana y se recibe por cantina.</p>
+    <section class="panel"><h2>Faltantes para lo programado</h2>${tabla([
+      { t: "Insumo", f: (r) => esc(r.nombre) }, { t: "Requerido", num: 1, f: (r) => `${num(r.requerido, 2)} ${esc(r.unidad)}` },
+      { t: "Disponible", num: 1, f: (r) => num(r.disponible, 2) }, { t: "En compra", num: 1, f: (r) => num(r.en_compra, 2) },
+      { t: "Comprar", num: 1, f: (r) => `<b class="no">${num(r.comprar, 2)}</b>` }], faltan)}
+      ${puede("compras") && faltan.some((r) => r.codigo !== "LECHE") ? `<div class="acciones"><button id="gen">Generar órdenes de compra</button></div>` : ""}</section>
+    <section class="panel"><h2>Órdenes de compra</h2><div id="lista"></div></section>`;
+  $("#lista").innerHTML = ocs.length ? ocs.map((oc) => `
+    <div class="oc"><p><b>${esc(oc.codigo)}</b> ${estado(oc.estado)} · ${esc(oc.proveedor)} · entrega ${fecha(oc.fecha_entrega)} · ${cop(oc.valor)}
+      ${oc.estado === "abierta" && puede("inventario_recibir") ? `<button class="sec" data-recibir="${oc.id}">Recibir</button>` : ""}
+      ${oc.estado === "abierta" && puede("compras") ? `<button class="sec" data-anular="${oc.id}">Anular</button>` : ""}</p>
+      ${tabla([{ t: "Material", f: (l) => esc(l.nombre) }, { t: "Cantidad", num: 1, f: (l) => `${num(l.cantidad, l.unidad === "und" ? 0 : 1)} ${esc(l.unidad)}` },
+        { t: "Costo", num: 1, f: (l) => cop(l.cantidad * l.costo_unitario) }, { t: "Lote recibido", f: (l) => esc(l.lote || "—") }], oc.lineas)}</div>`).join("")
+    : `<p class="vacio">Sin órdenes de compra.</p>`;
+  $("#gen")?.addEventListener("click", () => hacer(() => api("/compras/ordenes/generar", { method: "POST" }), "Órdenes de compra creadas"));
+  vista.querySelectorAll("[data-recibir]").forEach((b) => b.addEventListener("click", () =>
+    hacer(() => api(`/compras/ordenes/${b.dataset.recibir}/recibir`, { method: "POST" }), "Mercancía recibida: lotes en inventario")));
+  vista.querySelectorAll("[data-anular]").forEach((b) => b.addEventListener("click", () => {
+    const motivo = prompt("Motivo de la anulación:");
+    if (motivo) hacer(() => api(`/compras/ordenes/${b.dataset.anular}/anular`, { method: "POST", body: { motivo } }), "Orden anulada");
+  }));
+}
+
+async function vReportes(params = "") {
+  const r = await api(`/reportes/produccion?${params}`);
+  vista.innerHTML = `
+    <h1>Reportes de producción</h1>
+    <form id="f" class="fila" style="margin-bottom:16px">
+      <label>Desde <input type="date" name="desde" value="${esc(r.desde)}"></label>
+      <label>Hasta <input type="date" name="hasta" value="${esc(r.hasta)}"></label>
+      <button class="sec">Actualizar</button>
+    </form>
+    <section class="panel"><h2>Producción por turno</h2>
+      <p class="nota">Turno A, 7:00–14:00 (envasado del lote 2 del día anterior); turno B, 12:00–19:00 (envasado del lote 1).</p>${tabla([
+      { t: "Fecha", f: (x) => fecha(x.fecha) }, { t: "Turno", f: (x) => esc(x.turno) }, { t: "Lotes", f: (x) => x.lotes.map(esc).join(", ") },
+      { t: "Llenadas", num: 1, f: (x) => num(x.llenadas) }, { t: "Conformes", num: 1, f: (x) => num(x.conformes) },
+      { t: "No conforme", num: 1, f: (x) => pct(x.no_conforme, 2) }, { t: "OEE", num: 1, f: (x) => pct(x.oee) }], r.turnos)}</section>
+    <section class="panel"><h2>Producción, ventas y margen por referencia</h2>
+      <p class="nota">Margen sobre el costo real de materiales de cada lote; no incluye mano de obra, energía ni gastos fijos.</p>${tabla([
+      { t: "Referencia", f: (x) => `<b>${esc(x.referencia)}</b>` }, { t: "Lotes", num: 1, f: (x) => x.lotes },
+      { t: "Conformes", num: 1, f: (x) => num(x.conformes) }, { t: "Costo por unidad", num: 1, f: (x) => cop(x.costo_unidad) },
+      { t: "Precio", num: 1, f: (x) => cop(x.precio) }, { t: "Margen por unidad", num: 1, f: (x) => cop(x.margen_unidad) },
+      { t: "Despachadas", num: 1, f: (x) => num(x.despachadas) }, { t: "Ventas", num: 1, f: (x) => cop(x.ventas) },
+      { t: "Margen de lo vendido", num: 1, f: (x) => cop(x.margen_ventas) }], r.referencias)}</section>
+    <div class="dos">
+      <section class="panel"><h2>Máquinas de envasado (últimos 30 días)</h2>${tabla([
+        { t: "Máquina", f: (x) => esc(x.maquina) }, { t: "Horas", num: 1, f: (x) => num(x.horas_periodo, 1) },
+        { t: "Horas acumuladas", num: 1, f: (x) => num(x.horas_total, 1) }, { t: "Paradas", num: 1, f: (x) => x.paradas },
+        { t: "MTBF (h)", num: 1, f: (x) => num(x.mtbf_horas, 1) }, { t: "MTTR (min)", num: 1, f: (x) => num(x.mttr_min, 1) }], r.maquinas)}
+        <p class="nota">Las horas de operación alimentan el mantenimiento preventivo de EMP-401 y LL-402.</p></section>
+      <section class="panel"><h2>Producto terminado liberado</h2>${tabla([
+        { t: "Referencia", f: (x) => esc(x.referencia) }, { t: "Unidades", num: 1, f: (x) => num(x.unidades) },
+        { t: "Lotes", num: 1, f: (x) => x.lotes }], r.producto_terminado)}</section>
+    </div>`;
+  $("#f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    vReportes(new URLSearchParams(new FormData(e.target)).toString()).catch((err) => aviso(err.message, true));
+  });
+}
+
 // ------------------------------------------------------------ enrutador
 
 const RUTAS = [
   [/^#\/tablero$/, vTablero], [/^#\/ordenes$/, vOrdenes], [/^#\/lote\/(.+)$/, vLote],
   [/^#\/recetas$/, vRecetas], [/^#\/receta\/(\d+)$/, vReceta], [/^#\/inventario$/, vInventario],
   [/^#\/pedidos$/, vPedidos], [/^#\/instrumentos$/, vInstrumentos], [/^#\/auditoria$/, vAuditoria],
+  [/^#\/plan$/, vPlan], [/^#\/leche$/, vLeche], [/^#\/compras$/, vCompras], [/^#\/reportes$/, vReportes],
 ];
 
 async function enrutar() {
