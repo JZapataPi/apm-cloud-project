@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .models import (
     Cliente,
+    Instrumento,
     Material,
+    Parada,
     Pedido,
     PedidoLinea,
     Proveedor,
@@ -95,6 +97,21 @@ def parametros(ref: str) -> list[tuple[str, str, str, str]]:
     return p
 
 
+# Plan de calibración (documento de equipos e instrumentación, sección 10). Los críticos
+# vigilan un punto crítico de control: con la calibración vencida, el lote no se libera.
+# (tag, descripción, crítico, máquina, frecuencia en días)
+INSTRUMENTOS = [
+    ("TT-301", "Temperatura del producto en T-301 (pasteurización y enfriamiento del lote 2)", True, None, 30),
+    ("AT-301", "pH en línea de T-301 (fin de la incubación)", True, None, 7),
+    ("TT-302", "Temperatura a la salida del enfriador E-301", True, None, 90),
+    ("TT-303", "Temperatura del tanque pulmón T-302 (envasado)", True, None, 90),
+    ("TT-501", "Temperatura del cuarto frío CF-501", True, None, 90),
+    ("CK-401", "Controladora de peso de bolsas", True, "EMP-401", 1),
+    ("CK-402", "Controladora de peso de vasos", True, "LL-402", 1),
+    ("TT-102", "Temperatura de la leche del lote 2 en TK-102", False, None, 90),
+    ("PT-302", "Presión del homogeneizador H-301", False, None, 180),
+]
+
 USUARIOS = [
     ("admin", "Administrador Cremia", "admin"),
     ("gerencia", "Gerencia La Hacienda", "gerencia"),
@@ -113,6 +130,13 @@ def cargar(db: Session) -> bool:
     for usuario, nombre, rol in USUARIOS:
         clave = cfg.admin_password if usuario == "admin" else cfg.demo_password
         db.add(Usuario(usuario=usuario, nombre=nombre, rol=rol, hash_clave=hash_clave(clave)))
+
+    hoy = date.today()
+    for tag, desc, critico, maquina, frec in INSTRUMENTOS:
+        # Verificados hace un tercio de su periodo; PT-302 queda por vencer para que se vea la alerta.
+        ultima = hoy - timedelta(days=frec - 5 if tag == "PT-302" else frec // 3)
+        db.add(Instrumento(tag=tag, descripcion=desc, critico=critico, maquina=maquina, frecuencia_dias=frec,
+                           ultima_calibracion=ultima, vence=ultima + timedelta(days=frec)))
 
     mats = {}
     for codigo, nombre, cat, unidad, costo, vida in MATERIALES:
@@ -178,6 +202,10 @@ def _datos_demo(db, mats, refs, prov_leche, prov_ins, prov_env, clientes):
     inicio = datetime.combine(ayer, datetime.min.time()).replace(hour=15, minute=5)
     o1.envasado_inicio, o1.envasado_fin, o1.minutos_parada = inicio, inicio + timedelta(minutes=124), 9.9
     o1.unidades_llenadas, o1.unidades_buenas, o1.empaques = 3079, 3033, 26
+    for minuto, duracion, causa in ((38, 6.4, "ajuste"), (91, 3.5, "falta_material")):
+        t = inicio + timedelta(minutes=minuto)
+        db.add(Parada(orden=o1, maquina="EMP-401", inicio=t, fin=t + timedelta(minutes=duracion), causa=causa,
+                      clasificada_por="operador"))
     o1.temp_pasteurizacion_min, o1.sostenimiento_min, o1.ph_corte, o1.acidez_th, o1.temp_envasado = 86.4, 7.2, 4.5, 84, 17.5
     s.cambiar_estado(db, o1, "terminar_envasado", "operador")
     s.liberar_lote(db, o1, "calidad")
@@ -190,7 +218,11 @@ def _datos_demo(db, mats, refs, prov_leche, prov_ins, prov_env, clientes):
     inicio2 = datetime.combine(hoy, datetime.min.time()).replace(hour=10)
     o2.envasado_inicio, o2.envasado_fin, o2.minutos_parada = inicio2, inicio2 + timedelta(minutes=117), 9.4
     o2.unidades_llenadas, o2.unidades_buenas, o2.empaques = 4369, 4303, 179
+    for minuto, duracion, causa in ((25, 5.2, "falla_mecanica"), (70, 4.2, "sin_clasificar")):
+        t = inicio2 + timedelta(minutes=minuto)
+        db.add(Parada(orden=o2, maquina="LL-402", inicio=t, fin=t + timedelta(minutes=duracion), causa=causa))
     o2.temp_pasteurizacion_min, o2.sostenimiento_min, o2.ph_corte, o2.temp_envasado = 86.9, 7.0, 4.6, 14.2
+    o2.temp_enfriamiento_4h = 13.8
     s.cambiar_estado(db, o2, "terminar_envasado", "operador")
 
     # Programa de hoy.

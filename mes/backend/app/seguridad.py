@@ -19,6 +19,7 @@ PERMISOS = {
     "ordenes_operar": {"jefe_produccion", "operador"},
     "lote_medir": {"jefe_produccion", "operador", "calidad"},
     "lote_liberar": {"calidad"},
+    "instrumentos_calibrar": {"calidad"},
     "inventario_recibir": {"compras", "operador"},
     "pedidos": {"gerencia", "compras"},
     "auditoria": {"gerencia", "calidad"},

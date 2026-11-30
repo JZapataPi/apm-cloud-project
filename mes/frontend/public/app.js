@@ -103,13 +103,25 @@ async function vTablero() {
   const enProceso = t.orden_en_proceso;
   vista.innerHTML = `
     <h1>Tablero de la planta</h1>
-    <p class="sub">${fecha(t.hoy)} · últimos 10 lotes envasados</p>
+    <p class="sub">${fecha(t.hoy)} · indicadores sobre los últimos ${num(t.indicadores.lotes)} lotes envasados</p>
     <div class="rejilla">
-      <div class="kpi"><div class="t">Unidades conformes</div><div class="v">${num(t.unidades_conformes)}</div><div class="n">últimos lotes</div></div>
-      <div class="kpi"><div class="t">Producto no conforme</div><div class="v">${pct(t.no_conforme, 2)}</div><div class="n">meta: 1,5 % o menos</div></div>
       <div class="kpi"><div class="t">OEE de envasado</div><div class="v">${pct(t.oee_promedio)}</div><div class="n">meta: 82 %</div></div>
+      <div class="kpi"><div class="t">Producto no conforme</div><div class="v">${pct(t.no_conforme, 2)}</div><div class="n">meta: 1,5 % o menos</div></div>
+      <div class="kpi"><div class="t">Unidades conformes</div><div class="v">${num(t.unidades_conformes)}</div><div class="n">últimos lotes</div></div>
       <div class="kpi"><div class="t">Lotes por liberar</div><div class="v">${num(t.lotes_por_liberar)}</div><div class="n">envasados o retenidos</div></div>
       <div class="kpi"><div class="t">Pedidos abiertos</div><div class="v">${num(t.pedidos_abiertos)}</div><div class="n">por despachar</div></div>
+    </div>
+    <div class="dos">
+      <section class="panel"><h2>Indicadores de gestión frente a la meta</h2>${tabla([
+        { t: "Indicador", f: (r) => esc(r.nombre) },
+        { t: "Actual", num: 1, f: (r) => indicador(r.valor, r.unidad) },
+        { t: "Meta", num: 1, f: (r) => `${r.sentido === "menor" ? "≤ " : "≥ "}${indicador(r.meta, r.unidad)}` },
+        { t: "", f: (r) => (r.cumple === null ? `<span class="vacio">sin datos</span>` : r.cumple ? `<span class="ok">Cumple</span>` : `<span class="no">Por debajo</span>`) }],
+        t.indicadores.filas)}</section>
+      <section class="panel"><h2>Paradas del envasado por causa</h2>${pareto(t.indicadores.paradas_por_causa)}
+        ${t.instrumentos_vencidos.length ? `<h2 style="margin-top:16px">Calibraciones por vencer (15 días)</h2>${tabla([
+          { t: "Instrumento", f: (i) => `<a href="#/instrumentos">${esc(i.tag)}</a>${i.critico ? " · crítico" : ""}` },
+          { t: "Vence", f: (i) => `<span class="${i.vence < t.hoy ? "no" : ""}">${fecha(i.vence)}</span>` }], t.instrumentos_vencidos)}` : ""}</section>
     </div>
     <div class="dos">
       <section class="panel"><h2>En proceso</h2>${enProceso
@@ -134,6 +146,18 @@ async function vTablero() {
   enlazarFilas($("#prog"), t.programa_hoy, (o) => (location.hash = `#/lote/${o.codigo}`));
   $("#ult").innerHTML = tabla(colLote, t.ultimos_lotes, true);
   enlazarFilas($("#ult"), t.ultimos_lotes, (o) => (location.hash = `#/lote/${o.codigo}`));
+}
+
+const indicador = (v, unidad) => (unidad === "%" ? pct(v) : v === null || v === undefined ? "—" : `${num(v, 1)} ${esc(unidad)}`);
+
+// Diagrama de Pareto sencillo: minutos de parada por causa, de mayor a menor.
+function pareto(filas) {
+  if (!filas.length) return `<p class="vacio">Sin paradas registradas.</p>`;
+  const total = filas.reduce((a, f) => a + f.minutos, 0);
+  return `<div class="pareto">${filas.map((f) => `
+    <div class="pareto-fila"><span>${esc(f.nombre)}</span>
+      <span class="pareto-barra"><i style="width:${(100 * f.minutos) / filas[0].minutos}%"></i></span>
+      <span class="num">${num(f.minutos, 1)} min · ${pct(f.minutos / total, 0)}</span></div>`).join("")}</div>`;
 }
 
 async function vOrdenes() {
@@ -177,6 +201,7 @@ const MEDICIONES = [
   ["ph_corte", "pH de corte"],
   ["acidez_th", "Acidez de confirmación (°Th)"],
   ["temp_envasado", "Temperatura de envasado (°C)"],
+  ["temp_enfriamiento_4h", "Lote 2: temperatura a las 4 h del fin de la incubación (°C)"],
 ];
 
 async function vLote(codigo) {
@@ -207,6 +232,16 @@ async function vLote(codigo) {
       <div class="kpi"><div class="t">OEE</div><div class="v">${pct(o.oee?.oee)}</div><div class="n">${o.oee ? `D ${pct(o.oee.disponibilidad)} · R ${pct(o.oee.rendimiento)} · C ${pct(o.oee.calidad)}` : "sin envasado"}</div></div>
       <div class="kpi"><div class="t">Costo de materiales</div><div class="v">${o.costo ? cop(o.costo.por_unidad) : "—"}</div><div class="n">${o.costo ? `por unidad · total ${cop(o.costo.materiales)}` : "sin consumos"}</div></div>
     </div>
+    <section class="panel"><h2>Paradas del envasado · ${num(o.minutos_parada, 1)} min</h2>
+      <p class="nota">Las paradas llegan de la planta cuando la máquina se detiene; el operario les asigna la causa. Una parada sin señal se anota a mano.</p>
+      <div id="paradas"></div>
+      ${puede("ordenes_operar") && ["en_proceso", "envasado"].includes(o.estado) ? `
+      <form id="fp" class="fila" style="margin-top:12px">
+        <label>Duración (min) <input class="corto" name="minutos" type="number" min="0.1" step="0.1" required></label>
+        <label>Causa <select name="causa">${causas()}</select></label>
+        <label>Comentario <input name="comentario"></label>
+        <button class="sec">Anotar parada</button>
+      </form>` : ""}</section>
     <div class="dos">
       <section class="panel"><h2>Liberación por registro de proceso</h2>${tabla([
         { t: "Criterio", f: (c) => esc(c.criterio) }, { t: "Valor", f: (c) => esc(c.detalle) },
@@ -234,6 +269,23 @@ async function vLote(codigo) {
     <section class="panel"><h2>Parámetros de la receta</h2>${tabla([
       { t: "Fase", f: (p) => esc(p.fase) }, { t: "Parámetro", f: (p) => esc(p.nombre) }, { t: "Valor", f: (p) => `${esc(p.valor)} ${esc(p.unidad)}` }], rc.parametros)}</section>`;
 
+  const clasificable = puede("ordenes_operar") && !["liberado", "cerrado"].includes(o.estado);
+  $("#paradas").innerHTML = tabla([
+    { t: "Inicio", f: (p) => fechaHora(p.inicio) }, { t: "Máquina", f: (p) => esc(p.maquina) },
+    { t: "Minutos", num: 1, f: (p) => (p.minutos === null ? `<span class="no">detenida</span>` : num(p.minutos, 1)) },
+    { t: "Causa", f: (p) => (clasificable
+      ? `<select data-parada="${p.id}">${causas(p.causa)}</select>`
+      : `<span class="${p.causa === "sin_clasificar" ? "no" : ""}">${esc(p.causa_nombre)}</span>`) },
+    { t: "Comentario", f: (p) => esc(p.comentario) }, { t: "Origen", f: (p) => esc(p.origen) }], o.paradas);
+  vista.querySelectorAll("[data-parada]").forEach((sel) => sel.addEventListener("change", () =>
+    hacer(() => api(`/paradas/${sel.dataset.parada}`, { method: "PUT", body: { causa: sel.value } }), "Causa registrada")));
+  $("#fp")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    hacer(() => api(`/ordenes/${encodeURIComponent(o.codigo)}/paradas`, { method: "POST",
+      body: { minutos: Number(f.get("minutos")), causa: f.get("causa"), comentario: f.get("comentario") } }), "Parada anotada");
+  });
+
   const ruta = `/ordenes/${encodeURIComponent(o.codigo)}`;
   vista.querySelectorAll("[data-accion]").forEach((b) => b.addEventListener("click", () =>
     hacer(() => api(`${ruta}/acciones/${b.dataset.accion}`, { method: "POST" }), "Hecho")));
@@ -248,6 +300,27 @@ async function vLote(codigo) {
     const f = new FormData(e.target);
     hacer(() => api(`${ruta}/mediciones`, { method: "POST", body: { nombre: f.get("nombre"), valor: Number(f.get("valor")) } }), "Medición registrada");
   });
+}
+
+const causas = (actual) => catalogos.causas_parada
+  .map((c) => `<option value="${esc(c.codigo)}" ${c.codigo === actual ? "selected" : ""}>${esc(c.nombre)}</option>`).join("");
+
+async function vInstrumentos() {
+  const filas = await api("/instrumentos");
+  const hoy = hoyISO();
+  vista.innerHTML = `
+    <h1>Instrumentos y calibración</h1>
+    <p class="sub">Plan de calibración de la línea. Un lote no se libera si un instrumento crítico que lo vigila tiene la verificación vencida.</p>
+    <section class="panel">${tabla([
+      { t: "Tag", f: (i) => `<b>${esc(i.tag)}</b>` }, { t: "Instrumento", f: (i) => esc(i.descripcion) },
+      { t: "Crítico", f: (i) => (i.critico ? `sí${i.maquina ? ` (${esc(i.maquina)})` : ""}` : "no") },
+      { t: "Frecuencia", f: (i) => (i.frecuencia_dias === 1 ? "cada turno" : `${i.frecuencia_dias} días`) },
+      { t: "Última verificación", f: (i) => fecha(i.ultima_calibracion) },
+      { t: "Vence", f: (i) => `<span class="${i.vence < hoy ? "no" : ""}">${fecha(i.vence)}</span>` },
+      { t: "", f: (i) => (puede("instrumentos_calibrar") ? `<button class="sec" data-verificar="${i.id}">Registrar verificación hoy</button>` : "") }],
+      filas)}</section>`;
+  vista.querySelectorAll("[data-verificar]").forEach((b) => b.addEventListener("click", () =>
+    hacer(() => api(`/instrumentos/${b.dataset.verificar}/verificacion`, { method: "POST", body: {} }), "Verificación registrada")));
 }
 
 async function vRecetas() {
@@ -386,7 +459,7 @@ async function vAuditoria() {
 const RUTAS = [
   [/^#\/tablero$/, vTablero], [/^#\/ordenes$/, vOrdenes], [/^#\/lote\/(.+)$/, vLote],
   [/^#\/recetas$/, vRecetas], [/^#\/receta\/(\d+)$/, vReceta], [/^#\/inventario$/, vInventario],
-  [/^#\/pedidos$/, vPedidos], [/^#\/auditoria$/, vAuditoria],
+  [/^#\/pedidos$/, vPedidos], [/^#\/instrumentos$/, vInstrumentos], [/^#\/auditoria$/, vAuditoria],
 ];
 
 async function enrutar() {

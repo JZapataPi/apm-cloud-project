@@ -96,5 +96,32 @@ services:
       # proxy with HTTPS (or an SSH tunnel) on the ECS.
       - "127.0.0.1:8080:8080"
 
+  # --------------------------------------------------------------------------
+  # Public HTTPS entry point (only on the ECS):
+  #     docker compose --profile publico up -d
+  # Opens ports 80/443; the ECS security group must allow them.
+  # --------------------------------------------------------------------------
+  proxy:
+    image: caddy:2.8.4-alpine
+    container_name: apm-cloud-proxy
+    restart: unless-stopped
+    profiles: ["publico"]
+    depends_on:
+      - mes-web
+      - node-red
+    environment:
+      # Compose interpolates every service, even inactive profiles, so no `:?` here.
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates survive container recreation.
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

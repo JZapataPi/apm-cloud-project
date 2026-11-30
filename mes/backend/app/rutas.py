@@ -16,9 +16,11 @@ from .deps import requiere, usuario_actual
 from .models import (
     Auditoria,
     Cliente,
+    Instrumento,
     LoteMaterial,
     Material,
     OrdenProduccion,
+    Parada,
     Pedido,
     PedidoLinea,
     Proveedor,
@@ -83,9 +85,8 @@ def tablero(db: Session = Depends(get_db), _u=Depends(requiere("ver"))):
     hoy = date.today()
     recientes = db.scalars(select(OrdenProduccion).where(OrdenProduccion.unidades_llenadas > 0)
                            .order_by(OrdenProduccion.fecha.desc(), OrdenProduccion.secuencia.desc()).limit(10)).all()
-    llenadas = sum(o.unidades_llenadas for o in recientes)
-    buenas = sum(o.unidades_buenas for o in recientes)
-    oees = [x.oee for x in (s.calcular_oee(o) for o in recientes) if x]
+    ind = s.indicadores(db)
+    valor = {f["clave"]: f["valor"] for f in ind["filas"]}
     por_vencer = db.scalars(select(LoteMaterial).where(
         LoteMaterial.cantidad_disponible > 0, LoteMaterial.estado == "aprobado",
         LoteMaterial.vencimiento <= hoy + timedelta(days=7)).order_by(LoteMaterial.vencimiento)).all()
@@ -96,9 +97,12 @@ def tablero(db: Session = Depends(get_db), _u=Depends(requiere("ver"))):
         "programa_hoy": [ser.orden_resumen(o) for o in db.scalars(
             select(OrdenProduccion).where(OrdenProduccion.fecha == hoy).order_by(OrdenProduccion.secuencia))],
         "ultimos_lotes": [ser.orden_resumen(o) for o in recientes],
-        "unidades_conformes": buenas,
-        "no_conforme": (llenadas - buenas) / llenadas if llenadas else None,
-        "oee_promedio": sum(oees) / len(oees) if oees else None,
+        "unidades_conformes": ind["unidades_conformes"],
+        "no_conforme": valor["no_conforme"],
+        "oee_promedio": valor["oee"],
+        "indicadores": ind,
+        "instrumentos_vencidos": [ser.instrumento(i) for i in db.scalars(
+            select(Instrumento).where(Instrumento.vence <= hoy + timedelta(days=15)).order_by(Instrumento.vence))],
         "lotes_por_liberar": db.scalar(select(func.count(OrdenProduccion.id)).where(
             OrdenProduccion.estado.in_(["envasado", "retenido"]))),
         "pedidos_abiertos": db.scalar(select(func.count(Pedido.id)).where(Pedido.estado == "abierto")),
@@ -122,6 +126,7 @@ def catalogos(db: Session = Depends(get_db), _u=Depends(requiere("ver"))):
                        for m in db.scalars(select(Material).order_by(Material.categoria, Material.nombre))],
         "proveedores": [{"id": p.id, "nombre": p.nombre, "tipo": p.tipo} for p in db.scalars(select(Proveedor))],
         "clientes": [{"id": c.id, "nombre": c.nombre, "ciudad": c.ciudad} for c in db.scalars(select(Cliente))],
+        "causas_parada": [{"codigo": k, "nombre": v} for k, v in s.CAUSAS_PARADA.items()],
     }
 
 
@@ -254,6 +259,35 @@ def registrar_medicion(codigo: str, m: Medicion, db: Session = Depends(get_db), 
     return ser.orden_detalle(o)
 
 
+class ParadaNueva(BaseModel):
+    minutos: float = Field(gt=0)
+    causa: str
+    comentario: str = ""
+
+
+@router.post("/ordenes/{codigo}/paradas", tags=["Órdenes"])
+def registrar_parada(codigo: str, p: ParadaNueva, db: Session = Depends(get_db), u=Depends(requiere("ordenes_operar"))):
+    o = _orden(db, codigo)
+    if o.estado not in ("en_proceso", "envasado"):
+        raise s.ErrorNegocio("Solo se registran paradas de un lote en proceso o recién envasado.")
+    s.registrar_parada(db, o, p.minutos, p.causa, p.comentario, u.usuario)
+    db.commit()
+    return ser.orden_detalle(o)
+
+
+class Clasificacion(BaseModel):
+    causa: str
+    comentario: str = ""
+
+
+@router.put("/paradas/{pid}", tags=["Órdenes"])
+def clasificar_parada(pid: int, c: Clasificacion, db: Session = Depends(get_db), u=Depends(requiere("ordenes_operar"))):
+    p = _obtener(db, Parada, pid)
+    s.clasificar_parada(db, p, c.causa, c.comentario, u.usuario)
+    db.commit()
+    return ser.orden_detalle(p.orden)
+
+
 class Decision(BaseModel):
     motivo: str = ""
 
@@ -373,6 +407,26 @@ def exportar(db: Session = Depends(get_db), _u=Depends(requiere("pedidos"))):
 
 
 # ---------------------------------------------------------------- Auditoría
+
+
+# ---------------------------------------------------------------- Instrumentos
+
+
+@router.get("/instrumentos", tags=["Calidad"])
+def instrumentos(db: Session = Depends(get_db), _u=Depends(requiere("ver"))):
+    return [ser.instrumento(i) for i in db.scalars(select(Instrumento).order_by(Instrumento.vence))]
+
+
+class Verificacion(BaseModel):
+    fecha: date = Field(default_factory=date.today)
+
+
+@router.post("/instrumentos/{iid}/verificacion", tags=["Calidad"])
+def verificar(iid: int, v: Verificacion, db: Session = Depends(get_db), u=Depends(requiere("instrumentos_calibrar"))):
+    i = _obtener(db, Instrumento, iid)
+    s.verificar_instrumento(db, i, v.fecha, u.usuario)
+    db.commit()
+    return ser.instrumento(i)
 
 
 @router.get("/auditoria", tags=["Auditoría"])

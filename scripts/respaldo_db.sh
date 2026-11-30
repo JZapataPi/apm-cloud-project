@@ -3,8 +3,8 @@
 #
 # Uso en la ECS, desde la raíz del repo:
 #     ./scripts/respaldo_db.sh
-# Programado cada hora con cron (crontab -e):
-#     0 * * * * cd /home/<usuario>/apm-cloud-project && ./scripts/respaldo_db.sh >> respaldos/respaldo.log 2>&1
+# Programado cada 5 minutos con cron (crontab -e):
+#     */5 * * * * cd /home/<usuario>/apm-cloud-project && ./scripts/respaldo_db.sh >> respaldos/respaldo.log 2>&1
 #
 # Variables opcionales (se pueden poner en .env):
 #     RESPALDO_OBS_BUCKET   obs://<bucket>/cremia-db   (si falta, solo se guarda en la ECS)

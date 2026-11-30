@@ -168,6 +168,8 @@ class OrdenProduccion(Base):
     ph_corte: Mapped[float | None] = mapped_column(Float, nullable=True)
     acidez_th: Mapped[float | None] = mapped_column(Float, nullable=True)
     temp_envasado: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Lote 2: temperatura del tanque a las 4 h de terminar la incubación (debe ser 15 °C o menos).
+    temp_enfriamiento_4h: Mapped[float | None] = mapped_column(Float, nullable=True)
     motivo_retencion: Mapped[str] = mapped_column(Text, default="")
     creada_por: Mapped[str] = mapped_column(String(40), default="")
     liberada_por: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -176,6 +178,42 @@ class OrdenProduccion(Base):
     receta: Mapped[RecetaMaestra] = relationship()
     eventos: Mapped[list["EventoLote"]] = relationship(back_populates="orden", order_by="EventoLote.ts")
     consumos: Mapped[list["Consumo"]] = relationship(back_populates="orden")
+    paradas: Mapped[list["Parada"]] = relationship(back_populates="orden", order_by="Parada.inicio",
+                                                   cascade="all, delete-orphan")
+
+
+class Parada(Base):
+    """Parada de la máquina de envasado durante un lote: cuándo, cuánto y por qué."""
+
+    __tablename__ = "paradas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id"))
+    maquina: Mapped[str] = mapped_column(String(20))  # EMP-401 o LL-402
+    inicio: Mapped[datetime] = mapped_column(DateTime)
+    fin: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # None: la máquina sigue detenida
+    causa: Mapped[str] = mapped_column(String(30), default="sin_clasificar")
+    comentario: Mapped[str] = mapped_column(Text, default="")
+    origen: Mapped[str] = mapped_column(String(20), default="planta")  # planta o usuario
+    clasificada_por: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    orden: Mapped[OrdenProduccion] = relationship(back_populates="paradas")
+
+    @property
+    def minutos(self) -> float | None:
+        return None if self.fin is None else max((self.fin - self.inicio).total_seconds() / 60.0, 0.0)
+
+
+class Instrumento(Base):
+    """Instrumento de la línea; los críticos deben tener la calibración vigente para liberar un lote."""
+
+    __tablename__ = "instrumentos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tag: Mapped[str] = mapped_column(String(20), unique=True)
+    descripcion: Mapped[str] = mapped_column(String(120))
+    critico: Mapped[bool] = mapped_column(Boolean, default=False)
+    maquina: Mapped[str | None] = mapped_column(String(20), nullable=True)  # solo aplica a lotes de esa máquina
+    frecuencia_dias: Mapped[int] = mapped_column(Integer, default=30)
+    ultima_calibracion: Mapped[date] = mapped_column(Date)
+    vence: Mapped[date] = mapped_column(Date)
 
 
 class EventoLote(Base):

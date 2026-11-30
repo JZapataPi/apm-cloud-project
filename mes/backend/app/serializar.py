@@ -1,8 +1,8 @@
 """Conversión de objetos del modelo a diccionarios JSON para el frontend y Node-RED."""
 import json
 
-from .models import LoteMaterial, OrdenProduccion, Pedido, RecetaMaestra
-from .servicios import calcular_oee, costo_lote, no_conforme
+from .models import Instrumento, LoteMaterial, OrdenProduccion, Parada, Pedido, RecetaMaestra
+from .servicios import CAUSAS_PARADA, calcular_oee, costo_lote, no_conforme
 
 
 def orden_resumen(o: OrdenProduccion) -> dict:
@@ -28,11 +28,25 @@ def orden_detalle(o: OrdenProduccion) -> dict:
         "envasado_inicio": o.envasado_inicio, "envasado_fin": o.envasado_fin, "minutos_parada": o.minutos_parada,
         "temp_pasteurizacion_min": o.temp_pasteurizacion_min, "sostenimiento_min": o.sostenimiento_min,
         "ph_corte": o.ph_corte, "acidez_th": o.acidez_th, "temp_envasado": o.temp_envasado,
+        "temp_enfriamiento_4h": o.temp_enfriamiento_4h,
+        "paradas": [parada(p) for p in o.paradas],
         "motivo_retencion": o.motivo_retencion, "creada_por": o.creada_por, "liberada_por": o.liberada_por,
         "costo": costo_lote(o),
         "eventos": [{"ts": e.ts, "origen": e.origen, "tipo": e.tipo, "detalle": json.loads(e.detalle or "{}")}
                     for e in reversed(o.eventos)],
     }
+
+
+def parada(p: Parada) -> dict:
+    return {"id": p.id, "maquina": p.maquina, "inicio": p.inicio, "fin": p.fin, "minutos": p.minutos,
+            "causa": p.causa, "causa_nombre": CAUSAS_PARADA.get(p.causa, p.causa), "comentario": p.comentario,
+            "origen": p.origen, "clasificada_por": p.clasificada_por}
+
+
+def instrumento(i: Instrumento) -> dict:
+    return {"id": i.id, "tag": i.tag, "descripcion": i.descripcion, "critico": i.critico, "maquina": i.maquina,
+            "frecuencia_dias": i.frecuencia_dias,
+            "ultima_calibracion": i.ultima_calibracion, "vence": i.vence}
 
 
 def receta(r: RecetaMaestra) -> dict:

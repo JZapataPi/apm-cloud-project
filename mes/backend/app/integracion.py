@@ -5,14 +5,14 @@ depende de cómo llegó el dato. Cada mensaje puede traer un identificador únic
 (mensaje_id): si el nodo de borde lo reenvía después de una caída de internet,
 se registra una sola vez.
 """
-import json
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import EventoLote, OrdenProduccion
-from .servicios import ErrorNegocio, aplicar_medicion, orden_en_proceso, registrar_evento
+from .servicios import (ErrorNegocio, abrir_parada, aplicar_medicion, cerrar_parada, orden_en_proceso,
+                        registrar_evento)
 
 TIPOS = {"conteo_llenadas", "conteo_buenas", "empaques", "maquina", "medicion", "fase", "alarma"}
 
@@ -32,11 +32,6 @@ def a_booleano(valor) -> bool:
     if isinstance(valor, bool):
         return valor
     return str(valor).strip().lower() in ("1", "true", "on", "si", "sí", "encendida")
-
-
-def _ultimo_estado_maquina(db: Session, orden: OrdenProduccion) -> EventoLote | None:
-    return db.scalar(select(EventoLote).where(EventoLote.orden_id == orden.id, EventoLote.tipo == "maquina")
-                     .order_by(EventoLote.ts.desc(), EventoLote.id.desc()))
 
 
 def procesar(db: Session, tipo: str, datos: dict, origen: str, mensaje_id: str | None = None,
@@ -66,12 +61,13 @@ def procesar(db: Session, tipo: str, datos: dict, origen: str, mensaje_id: str |
             orden.empaques = int(a_numero(datos["valor"]))
         elif tipo == "maquina":
             encendida = a_booleano(datos["encendida"])
-            previo = _ultimo_estado_maquina(db, orden)
             if encendida and orden.envasado_inicio is None:
                 orden.envasado_inicio = ts
-            elif encendida and previo is not None and not json.loads(previo.detalle).get("encendida", True):
-                # La máquina vuelve a arrancar: el tiempo apagada cuenta como parada.
-                orden.minutos_parada += max((ts - previo.ts).total_seconds() / 60.0, 0.0)
+            elif encendida:
+                # La máquina vuelve a arrancar: se cierra la parada y su tiempo cuenta en el OEE.
+                cerrar_parada(orden, ts)
+            else:
+                abrir_parada(db, orden, ts)
             datos = {"encendida": encendida}
         elif tipo == "medicion":
             aplicar_medicion(orden, datos["nombre"], a_numero(datos["valor"]))

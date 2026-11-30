@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from conftest import PLANTA, entrar
 
@@ -22,11 +22,13 @@ def test_permisos_por_rol(cliente):
 
 def test_flujo_completo_de_un_lote(cliente):
     entrar(cliente, "jefe")
-    r = cliente.post("/api/ordenes", json={"referencia": "YV-300", "fecha": "2027-01-05", "secuencia": 1,
+    # Mañana: las calibraciones de la semilla están vigentes y no choca con el programa de hoy.
+    manana = date.today() + timedelta(days=1)
+    r = cliente.post("/api/ordenes", json={"referencia": "YV-300", "fecha": str(manana), "secuencia": 1,
                                            "litros_leche": 500})
     assert r.status_code == 200, r.text
     codigo = r.json()["codigo"]
-    assert codigo == "YV300-20270105-1"
+    assert codigo == f"YV300-{manana:%Y%m%d}-1"
     for accion in ("liberar_orden", "iniciar", "consumir"):
         assert cliente.post(f"/api/ordenes/{codigo}/acciones/{accion}").status_code == 200
 
@@ -35,6 +37,7 @@ def test_flujo_completo_de_un_lote(cliente):
     assert activa["codigo"] == codigo and activa["receta_control"]["numero_receta_plc"] == 3
     for tipo, datos in [("maquina", {"encendida": True}), ("conteo_llenadas", {"valor": 2054}),
                         ("conteo_buenas", {"valor": 2030}), ("medicion", {"nombre": "temp_pasteurizacion_min", "valor": 86}),
+                        ("medicion", {"nombre": "sostenimiento_min", "valor": 7}),
                         ("medicion", {"nombre": "ph_corte", "valor": 4.55}),
                         ("medicion", {"nombre": "temp_envasado", "valor": 16})]:
         r = cliente.post("/api/planta/eventos", headers=PLANTA, json={"tipo": tipo, "datos": datos})

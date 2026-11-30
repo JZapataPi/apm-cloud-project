@@ -9,15 +9,17 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from .models import (
     Auditoria,
     Consumo,
     Despacho,
     EventoLote,
+    Instrumento,
     LoteMaterial,
     OrdenProduccion,
+    Parada,
     Pedido,
     RecetaIngrediente,
     RecetaMaestra,
@@ -28,11 +30,32 @@ from .models import (
 LITROS_MIN, LITROS_MAX = 480.0, 550.0
 VIDA_UTIL_YOGUR_DIAS = 21
 
-# Límites de liberación (documento de recetas y lotes, secciones 8.1 y 8.3)
+# Límites de liberación (documento de recetas y lotes, secciones 5.1, 8.1, 8.2 y 8.3)
 TEMP_PASTEURIZACION_MIN = 85.0
+SOSTENIMIENTO_MIN, SOSTENIMIENTO_MAX = 5.0, 10.0
 PH_MIN, PH_MAX = 4.4, 4.6
 ACIDEZ_MIN, ACIDEZ_MAX = 80.0, 90.0
 TEMP_ENVASADO_MAX = 20.0
+TEMP_ENFRIAMIENTO_4H_MAX = 15.0  # solo lote 2, que se enfría en el tanque durante la noche
+
+# Causas de parada del envasado (pérdidas de disponibilidad del OEE).
+CAUSAS_PARADA = {
+    "sin_clasificar": "Sin clasificar",
+    "falla_mecanica": "Falla mecánica o eléctrica",
+    "falta_material": "Falta de envase o producto",
+    "ajuste": "Ajuste de peso o sellado",
+    "cambio_formato": "Cambio de referencia o formato",
+    "limpieza": "Limpieza",
+    "falta_personal": "Falta de personal",
+    "otra": "Otra",
+}
+
+# Metas de los indicadores de gestión (documento de necesidades de información, sección 6,
+# y herramientas/parametros.yaml: oee_meta).
+METAS = {
+    "oee": 0.82, "disponibilidad": 0.92, "rendimiento": 0.90, "calidad": 0.985,
+    "no_conforme": 0.015, "cumplimiento_plan": 0.95, "liberados_primera": 0.98, "lotes_dia": 2,
+}
 
 
 class ErrorNegocio(Exception):
@@ -146,9 +169,19 @@ def cambiar_estado(db: Session, orden: OrdenProduccion, accion: str, usuario: st
     origen, destino = TRANSICIONES[accion]
     if orden.estado != origen:
         raise ErrorNegocio(f"La orden está en estado «{orden.estado}»; para {accion.replace('_', ' ')} debe estar «{origen}».")
+    if accion == "liberar_orden":
+        falta = faltantes(db, orden)
+        if falta:
+            nombres = ", ".join(f["nombre"] for f in falta)
+            raise ErrorNegocio(f"No hay inventario aprobado suficiente para liberar la orden: {nombres}.")
     orden.estado = destino
     if accion == "terminar_envasado" and orden.envasado_fin is None:
         orden.envasado_fin = datetime.now()
+        abierta = parada_abierta(orden)
+        if abierta is not None:
+            # La máquina se apagó al acabar el lote: ese apagado marca el fin del envasado, no es una parada.
+            orden.envasado_fin = abierta.inicio
+            orden.paradas.remove(abierta)
     registrar_evento(db, orden, "usuario", accion, {"usuario": usuario})
     auditar(db, usuario, "orden", orden.codigo, accion, origen, destino, motivo)
 
@@ -227,6 +260,7 @@ CAMPOS_MEDICION = {
     "ph_corte": "ph_corte",
     "acidez_th": "acidez_th",
     "temp_envasado": "temp_envasado",
+    "temp_enfriamiento_4h": "temp_enfriamiento_4h",
 }
 
 
@@ -234,6 +268,56 @@ def aplicar_medicion(orden: OrdenProduccion, nombre: str, valor: float) -> None:
     if nombre not in CAMPOS_MEDICION:
         raise ErrorNegocio(f"Medición desconocida: {nombre}.")
     setattr(orden, CAMPOS_MEDICION[nombre], float(valor))
+
+
+# ---------------------------------------------------------------- Paradas
+
+
+def parada_abierta(orden: OrdenProduccion) -> Parada | None:
+    return next((p for p in orden.paradas if p.fin is None), None)
+
+
+def abrir_parada(db: Session, orden: OrdenProduccion, ts: datetime) -> Parada | None:
+    """La máquina se detuvo durante el envasado: queda una parada abierta, sin causa."""
+    if orden.envasado_inicio is None or parada_abierta(orden) is not None:
+        return None
+    p = Parada(orden=orden, maquina=orden.referencia.maquina, inicio=ts)
+    db.add(p)
+    return p
+
+
+def cerrar_parada(orden: OrdenProduccion, ts: datetime) -> Parada | None:
+    """La máquina volvió a arrancar: el tiempo detenido se descuenta de la disponibilidad."""
+    p = parada_abierta(orden)
+    if p is None:
+        return None
+    p.fin = max(ts, p.inicio)
+    orden.minutos_parada += p.minutos
+    return p
+
+
+def registrar_parada(db: Session, orden: OrdenProduccion, minutos: float, causa: str, comentario: str,
+                     usuario: str, inicio: datetime | None = None) -> Parada:
+    """Parada anotada por el operario (por ejemplo, cuando la señal de la máquina no llegó)."""
+    if causa not in CAUSAS_PARADA:
+        raise ErrorNegocio(f"Causa de parada desconocida: {causa}.")
+    if not 0 < minutos <= 24 * 60:
+        raise ErrorNegocio("La duración de la parada debe estar entre 0 y 1.440 min.")
+    inicio = inicio or datetime.now() - timedelta(minutes=minutos)
+    p = Parada(orden=orden, maquina=orden.referencia.maquina, inicio=inicio, fin=inicio + timedelta(minutes=minutos),
+               causa=causa, comentario=comentario, origen="usuario", clasificada_por=usuario)
+    db.add(p)
+    orden.minutos_parada += minutos
+    auditar(db, usuario, "orden", orden.codigo, "registrar_parada", "", f"{minutos:g} min · {CAUSAS_PARADA[causa]}")
+    return p
+
+
+def clasificar_parada(db: Session, parada: Parada, causa: str, comentario: str, usuario: str) -> None:
+    if causa not in CAUSAS_PARADA:
+        raise ErrorNegocio(f"Causa de parada desconocida: {causa}.")
+    antes = parada.causa
+    parada.causa, parada.comentario, parada.clasificada_por = causa, comentario, usuario
+    auditar(db, usuario, "parada", parada.id, "clasificar", antes, causa, comentario)
 
 
 @dataclass
@@ -274,34 +358,70 @@ def no_conforme(orden: OrdenProduccion) -> float | None:
 # ---------------------------------------------------------------- Calidad y liberación
 
 
+def _dec(valor: float) -> str:
+    """Número con coma decimal, como se escribe en Colombia."""
+    return f"{valor:g}".replace(".", ",")
+
+
 def criterios_liberacion(orden: OrdenProduccion) -> list[tuple[str, bool, str]]:
     """Lista (criterio, cumple, detalle) de la liberación por registro de proceso."""
 
     def rango(valor, lo, hi, unidad):
         if valor is None:
             return False, "sin dato"
-        return lo <= valor <= hi, f"{valor:g} {unidad}".strip()
+        return lo <= valor <= hi, f"{_dec(valor)} {unidad}".strip()
 
     def minimo(valor, lo, unidad):
         if valor is None:
             return False, "sin dato"
-        return valor >= lo, f"{valor:g} {unidad}"
+        return valor >= lo, f"{_dec(valor)} {unidad}"
 
     def maximo(valor, hi, unidad):
         if valor is None:
             return False, "sin dato"
-        return valor <= hi, f"{valor:g} {unidad}"
+        return valor <= hi, f"{_dec(valor)} {unidad}"
 
     c = [
         ("Pasteurización: 85 °C o más durante el sostenimiento", *minimo(orden.temp_pasteurizacion_min, TEMP_PASTEURIZACION_MIN, "°C")),
+        ("Sostenimiento de la pasteurización entre 5 y 10 min", *rango(orden.sostenimiento_min, SOSTENIMIENTO_MIN, SOSTENIMIENTO_MAX, "min")),
         ("pH de corte entre 4,4 y 4,6", *rango(orden.ph_corte, PH_MIN, PH_MAX, "")),
         ("Acidez de confirmación entre 80 y 90 °Th", *rango(orden.acidez_th, ACIDEZ_MIN, ACIDEZ_MAX, "°Th")),
         ("Envasado a 20 °C o menos", *maximo(orden.temp_envasado, TEMP_ENVASADO_MAX, "°C")),
+    ]
+    if orden.secuencia == 2:
+        c.append(("Enfriamiento del lote 2: 15 °C o menos a las 4 h",
+                  *maximo(orden.temp_enfriamiento_4h, TEMP_ENFRIAMIENTO_4H_MAX, "°C")))
+    c += [
         ("Envasado terminado con unidades conformes", orden.unidades_buenas > 0 and orden.estado in ("envasado", "retenido"),
          f"{orden.unidades_buenas} conformes"),
         ("Insumos registrados (genealogía completa)", bool(orden.consumos), f"{len(orden.consumos)} lotes de insumo"),
+        ("Instrumentos críticos con calibración vigente", *_calibracion(orden)),
     ]
     return c
+
+
+def verificar_instrumento(db: Session, instrumento: Instrumento, fecha: date, usuario: str) -> None:
+    """Registra la verificación o calibración; la vigencia sale de la frecuencia del plan de calibración."""
+    if fecha > date.today():
+        raise ErrorNegocio("La fecha de verificación no puede ser futura.")
+    antes = f"{instrumento.ultima_calibracion} (vence {instrumento.vence})"
+    instrumento.ultima_calibracion = fecha
+    instrumento.vence = fecha + timedelta(days=instrumento.frecuencia_dias)
+    auditar(db, usuario, "instrumento", instrumento.tag, "verificar", antes, f"{fecha} (vence {instrumento.vence})")
+
+
+def _calibracion(orden: OrdenProduccion) -> tuple[bool, str]:
+    db = object_session(orden)
+    criticos = db.scalars(select(Instrumento).where(
+        Instrumento.critico,
+        (Instrumento.maquina.is_(None)) | (Instrumento.maquina == orden.referencia.maquina))).all() if db else []
+    if not criticos:
+        return False, "sin instrumentos registrados"
+    vencidos = [i.tag for i in criticos if i.vence < orden.fecha]
+    if vencidos:
+        return False, "vencida: " + ", ".join(vencidos)
+    return True, f"{len(criticos)} instrumentos al día"
+
 
 
 def liberar_lote(db: Session, orden: OrdenProduccion, usuario: str) -> LoteMaterial:
@@ -433,3 +553,60 @@ def costo_lote(orden: OrdenProduccion) -> dict | None:
     unidad = materiales / orden.unidades_buenas if orden.unidades_buenas else None
     return {"materiales": materiales, "ventas": ventas, "por_unidad": unidad,
             "margen_materiales": ventas - materiales if orden.unidades_buenas else None}
+
+
+# ---------------------------------------------------------------- Indicadores de gestión
+
+TERMINADOS = ("envasado", "liberado", "retenido", "cerrado")
+
+
+def indicadores(db: Session, lotes: int = 10, dias: int = 7) -> dict:
+    """Indicadores del tablero con su meta, sobre los últimos lotes envasados."""
+    recientes = db.scalars(select(OrdenProduccion).where(OrdenProduccion.estado.in_(TERMINADOS))
+                           .order_by(OrdenProduccion.fecha.desc(), OrdenProduccion.secuencia.desc())
+                           .limit(lotes)).all()
+    oees = [x for x in (calcular_oee(o) for o in recientes) if x]
+
+    def prom(valores):
+        valores = list(valores)
+        return sum(valores) / len(valores) if valores else None
+
+    llenadas = sum(o.unidades_llenadas for o in recientes)
+    buenas = sum(o.unidades_buenas for o in recientes)
+    plan = sum(o.unidades_plan for o in recientes)
+    decididos = [o for o in recientes if o.estado in ("liberado", "retenido", "cerrado")]
+    a_la_primera = [o for o in decididos if o.estado != "retenido" and not any(e.tipo == "retencion" for e in o.eventos)]
+    desde = date.today() - timedelta(days=dias)
+    por_dia = db.execute(select(OrdenProduccion.fecha, func.count(OrdenProduccion.id))
+                         .where(OrdenProduccion.estado.in_(TERMINADOS), OrdenProduccion.fecha > desde)
+                         .group_by(OrdenProduccion.fecha)).all()
+
+    def fila(clave, nombre, valor, unidad="%", sentido="mayor"):
+        meta = METAS[clave]
+        # Se compara con la misma precisión que se muestra (0,1 % o 0,1 lotes).
+        v = None if valor is None else round(valor, 3 if unidad == "%" else 1)
+        cumple = None if v is None else (v >= meta if sentido == "mayor" else v <= meta)
+        return {"clave": clave, "nombre": nombre, "valor": valor, "meta": meta, "unidad": unidad,
+                "sentido": sentido, "cumple": cumple}
+
+    filas = [
+        fila("oee", "OEE de envasado", prom(x.oee for x in oees)),
+        fila("disponibilidad", "Disponibilidad", prom(x.disponibilidad for x in oees)),
+        fila("rendimiento", "Rendimiento", prom(x.rendimiento for x in oees)),
+        fila("calidad", "Calidad (primera pasada)", prom(x.calidad for x in oees)),
+        fila("no_conforme", "Producto no conforme", (llenadas - buenas) / llenadas if llenadas else None, sentido="menor"),
+        fila("cumplimiento_plan", "Cumplimiento del plan (unidades)", buenas / plan if plan else None),
+        fila("liberados_primera", "Lotes liberados a la primera", len(a_la_primera) / len(decididos) if decididos else None),
+        fila("lotes_dia", f"Lotes por día de producción (últimos {dias} días)",
+             prom(n for _, n in por_dia), unidad="lotes"),
+    ]
+
+    pareto: dict[str, float] = {}
+    for o in recientes:
+        for p in o.paradas:
+            if p.minutos is not None:
+                pareto[p.causa] = pareto.get(p.causa, 0.0) + p.minutos
+    paradas = sorted(({"causa": c, "nombre": CAUSAS_PARADA.get(c, c), "minutos": round(m, 1)} for c, m in pareto.items()),
+                     key=lambda r: -r["minutos"])
+    return {"lotes": len(recientes), "filas": filas, "paradas_por_causa": paradas,
+            "unidades_conformes": buenas}

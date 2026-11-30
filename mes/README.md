@@ -26,12 +26,23 @@ Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/
   obsoleta). Solo Calidad aprueba. Al crear una orden se escala a receta de control
   según los litros de leche del lote (480 a 550 L).
 - **Órdenes y lotes**: código `REF-AAAAMMDD-N`, máximo dos lotes por día; estados
-  programada → liberada → en proceso → envasado → liberado / retenido.
+  programada → liberada → en proceso → envasado → liberado / retenido. Una orden no se
+  libera a planta si el inventario aprobado no alcanza para su receta de control.
 - **Registro de lote**: eventos de planta (conteos, estado de máquina, mediciones) con
   identificador único para no duplicar reenvíos; mediciones manuales de Calidad.
-- **Liberación por registro de proceso**: pasteurización ≥ 85 °C, pH de corte 4,4–4,6,
-  acidez 80–90 °Th, envasado ≤ 20 °C, unidades buenas y consumo registrado. Si falta un
-  criterio, el lote no se libera.
+- **Paradas**: cada vez que la máquina de envasado se detiene durante un lote queda una
+  parada (máquina, inicio, duración); el operario le asigna la causa y puede anotar paradas
+  sin señal. El apagado al terminar el lote marca el fin del envasado y no cuenta como parada.
+- **Liberación por registro de proceso** (Recetas y lotes, 8.1–8.3): pasteurización ≥ 85 °C
+  con sostenimiento de 5–10 min, pH de corte 4,4–4,6, acidez 80–90 °Th, envasado ≤ 20 °C,
+  en el lote 2 enfriamiento ≤ 15 °C a las 4 h, unidades buenas, consumo registrado e
+  instrumentos críticos con la calibración vigente. Si falta un criterio, el lote no se libera.
+- **Instrumentos**: plan de calibración (TT-301, AT-301, TT-302, TT-303, TT-501, CK-401,
+  CK-402…) con su frecuencia; Calidad registra cada verificación. CK-401 y CK-402 se
+  verifican en cada turno, así que antes de liberar un lote hay que registrar su verificación.
+- **Indicadores con meta** en el tablero: OEE (82 %) y su desglose (92 / 90 / 98,5 %),
+  producto no conforme (≤ 1,5 %), cumplimiento del plan (≥ 95 %), lotes liberados a la
+  primera (≥ 98 %), lotes por día (2) y Pareto de paradas por causa.
 - **OEE** por lote = disponibilidad × rendimiento × calidad.
 - **Inventario FEFO**: recepción de materia prima en cuarentena, consumo por lote y
   producto terminado con vencimiento a 21 días.
@@ -79,9 +90,22 @@ docker compose ps
 - La primera vez que arranca con la base vacía, el backend crea las tablas, los
   materiales, las tres referencias con sus recetas y los usuarios. Con
   `MES_SEED_DEMO=true` también carga inventario, lotes y un pedido de demostración.
-- Para la sustentación, publicar `mes-web` y el dashboard del SCADA detrás de un
-  proxy con HTTPS (por ejemplo Caddy o nginx con Let's Encrypt) y poner
-  `MES_COOKIE_SEGURA=true`.
+
+### Acceso público con HTTPS (ECS)
+
+El servicio `proxy` (Caddy, perfil `publico`) publica en los puertos 80 y 443 el
+MES/ERP en `/` y el dashboard del SCADA en `/dashboard`, con certificado de Let's
+Encrypt. El editor de Node-RED no se publica.
+
+1. En el grupo de seguridad de la ECS, abrir los puertos 80 y 443.
+2. En `.env`: `DOMINIO=<ip-con-guiones>.sslip.io` (por ejemplo
+   `203-0-113-10.sslip.io` para la IP 203.0.113.10) y `MES_COOKIE_SEGURA=true`.
+3. `docker compose --profile publico up -d --build`
+4. Abrir `https://<dominio>/` (MES/ERP) y `https://<dominio>/dashboard` (SCADA).
+
+Mientras el broker MQTT sea público y el dashboard no tenga usuario, cualquiera con
+el enlace puede operar el SCADA; conviene activar `adminAuth`/`httpNodeAuth` en
+`node-red-data/settings.js` antes de compartirlo.
 
 Actualizar en la ECS:
 
@@ -96,11 +120,15 @@ Nunca usar `docker compose down -v`: borra el volumen `pgdata`, es decir, la bas
 
 `scripts/respaldo_db.sh` hace `pg_dump` comprimido en `respaldos/` y, si
 `RESPALDO_OBS_BUCKET` está definido, lo copia a Huawei Cloud OBS con `obsutil`.
-Programado cada hora con cron, la pérdida máxima de datos es de una hora:
+La base del MES pesa pocos megabytes, así que el respaldo se puede programar cada
+5 minutos, que es la pérdida máxima de datos (RPO) de la propuesta:
 
 ```bash
-0 * * * * cd /home/<usuario>/apm-cloud-project && ./scripts/respaldo_db.sh >> respaldos/respaldo.log 2>&1
+*/5 * * * * cd /home/<usuario>/apm-cloud-project && ./scripts/respaldo_db.sh >> respaldos/respaldo.log 2>&1
 ```
+
+En la ECS conviene dejar `RESPALDO_DIAS_LOCAL=2` y una regla de ciclo de vida en el
+bucket de OBS que borre los objetos de más de 30 días (retención de la propuesta).
 
 Restaurar:
 
@@ -137,6 +165,16 @@ La pestaña **Puente MES** tiene dos partes:
 
 Un conteo de la máquina que no corresponde al envase del lote en proceso se guarda en
 el registro, pero no cambia la orden.
+
+Los contadores se toman como valores absolutos del lote: el PLC debe reiniciarlos al
+comenzar cada lote (por ejemplo, al recibir una nueva meta). Si no los reinicia, el MES
+mostrará el acumulado de lotes anteriores.
+
+### Probar sin PLC ni gemelo digital
+
+`mes/nodered/simulador-planta.json` es un flujo con botones que publica en los mismos
+tópicos del PLC (encender máquina, contar unidades, apagar). Importarlo solo cuando el
+gemelo digital esté apagado, para no mezclar datos.
 
 ### Lo que publica el MES
 
@@ -184,6 +222,7 @@ mes/
 │   └── tests/
 ├── frontend/         # SPA estática en nginx (contenedor mes-web)
 ├── nodered/
-│   └── puente-mes.json     # flujo importable para el SCADA
+│   ├── puente-mes.json     # flujo importable para el SCADA
+│   └── simulador-planta.json  # imita al PLC para probar sin el gemelo digital
 └── dev.py            # servidor local sin Docker
 ```
