@@ -22,11 +22,14 @@ Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/
 
 ## Qué cubre
 
-- **Recetas (ISA-88)**: receta maestra por referencia con versiones (borrador, aprobada,
-  obsoleta). Solo Calidad aprueba. Al crear una orden se escala a receta de control
+- **Recetas (ISA-88)**: receta maestra por referencia con versiones y el ciclo de vida de
+  Recetas y lotes, 6.4: en elaboración → en revisión → aprobada (Calidad, con firma
+  electrónica: su contraseña) → liberada → obsoleta. Cada versión nueva exige el motivo.
+  Solo la versión liberada genera órdenes; al crear una orden se escala a receta de control
   según los litros de leche del lote (480 a 550 L).
 - **Órdenes y lotes**: código `REF-AAAAMMDD-N`, máximo dos lotes por día; estados
-  programada → liberada → en proceso → envasado → liberado / retenido. Una orden no se
+  programada → liberada → en proceso → envasado → liberado / retenido → cerrado (cuando
+  se despacha todo el lote). Una orden no se
   libera a planta si el inventario aprobado no alcanza para su receta de control.
 - **Plan semanal (ERP)**: propone los 12 lotes siguientes del ciclo de 10 lotes
   (Recetas y lotes, 7.5), de lunes a sábado, y crea las órdenes que falten. El día del ciclo

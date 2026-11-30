@@ -18,7 +18,7 @@ def test_codigo_de_lote_sigue_la_convencion(db):
 
 
 def test_receta_de_control_escala_con_la_leche(db):
-    receta = s.receta_aprobada(db, ref(db, "YB-200").id)
+    receta = s.receta_liberada(db, ref(db, "YB-200").id)
     rc = s.receta_control(receta, 500)
     azucar = next(i for i in rc["ingredientes"] if i["material"] == "AZUCAR")
     assert azucar["cantidad"] == pytest.approx(75.7 * 500 / 550, abs=1e-3)
@@ -134,12 +134,22 @@ def test_mensajes_de_planta_y_duplicados(db):
 
 
 def test_nueva_version_y_aprobacion_de_receta(db):
-    actual = s.receta_aprobada(db, ref(db, "YV-300").id)
-    nueva = s.nueva_version(db, actual, "jefe")
-    assert (nueva.version, nueva.estado, len(nueva.ingredientes)) == (2, "borrador", len(actual.ingredientes))
-    s.aprobar_receta(db, nueva, "calidad")
-    assert (actual.estado, nueva.estado) == ("obsoleta", "aprobada")
-    assert s.receta_aprobada(db, ref(db, "YV-300").id).id == nueva.id
+    actual = s.receta_liberada(db, ref(db, "YV-300").id)
+    with pytest.raises(s.ErrorNegocio, match="motivo"):
+        s.nueva_version(db, actual, "jefe", " ")
+    nueva = s.nueva_version(db, actual, "jefe", "Menos azúcar")
+    assert (nueva.version, nueva.estado, len(nueva.ingredientes)) == (2, "en_elaboracion", len(actual.ingredientes))
+    with pytest.raises(s.ErrorNegocio):
+        s.cambiar_estado_receta(db, nueva, "aprobar", "calidad")  # primero va a revisión
+    s.cambiar_estado_receta(db, nueva, "enviar_revision", "jefe")
+    with pytest.raises(s.ErrorNegocio, match="observaciones"):
+        s.cambiar_estado_receta(db, nueva, "devolver", "calidad")
+    s.cambiar_estado_receta(db, nueva, "aprobar", "calidad")
+    # Aprobada, pero todavía no genera órdenes: la versión liberada sigue siendo la anterior.
+    assert s.receta_liberada(db, ref(db, "YV-300").id).id == actual.id
+    s.cambiar_estado_receta(db, nueva, "liberar", "jefe")
+    assert (actual.estado, nueva.estado, nueva.aprobada_por) == ("obsoleta", "liberada", "calidad")
+    assert s.receta_liberada(db, ref(db, "YV-300").id).id == nueva.id
 
 
 def test_requerimiento_de_materiales_suma_las_ordenes_programadas(db):

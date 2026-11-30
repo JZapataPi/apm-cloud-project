@@ -99,39 +99,56 @@ def auditar(db: Session, usuario: str, entidad: str, entidad_id, accion: str, an
 # ---------------------------------------------------------------- Recetas
 
 
-def receta_aprobada(db: Session, referencia_id: int) -> RecetaMaestra | None:
+def receta_liberada(db: Session, referencia_id: int) -> RecetaMaestra | None:
     return db.scalar(select(RecetaMaestra).where(
-        RecetaMaestra.referencia_id == referencia_id, RecetaMaestra.estado == "aprobada"))
+        RecetaMaestra.referencia_id == referencia_id, RecetaMaestra.estado == "liberada"))
 
 
-def nueva_version(db: Session, receta: RecetaMaestra, usuario: str) -> RecetaMaestra:
-    """Copia una receta en una versión borrador nueva."""
+def nueva_version(db: Session, receta: RecetaMaestra, usuario: str, motivo: str) -> RecetaMaestra:
+    """Copia una receta en una versión nueva, en elaboración. Todo cambio de fórmula exige el motivo."""
+    if not motivo.strip():
+        raise ErrorNegocio("Escriba el motivo del cambio de receta.")
     ultima = db.scalar(select(func.max(RecetaMaestra.version)).where(
         RecetaMaestra.referencia_id == receta.referencia_id)) or 0
-    copia = RecetaMaestra(referencia_id=receta.referencia_id, version=ultima + 1, estado="borrador",
-                          litros_base=receta.litros_base, notas=f"Copia de la versión {receta.version}",
+    copia = RecetaMaestra(referencia_id=receta.referencia_id, version=ultima + 1, estado="en_elaboracion",
+                          litros_base=receta.litros_base, notas=f"Versión {receta.version} modificada: {motivo}",
                           creada_por=usuario)
     copia.ingredientes = [RecetaIngrediente(material_id=i.material_id, cantidad=i.cantidad) for i in receta.ingredientes]
     copia.parametros = [RecetaParametro(orden=p.orden, fase=p.fase, nombre=p.nombre, valor=p.valor, unidad=p.unidad)
                         for p in receta.parametros]
     db.add(copia)
     db.flush()
-    auditar(db, usuario, "receta", copia.id, "crear_version", despues=copia.nombre)
+    auditar(db, usuario, "receta", copia.id, "crear_version", despues=copia.nombre, motivo=motivo)
     return copia
 
 
-def aprobar_receta(db: Session, receta: RecetaMaestra, usuario: str) -> None:
-    """Aprueba una receta en borrador; la aprobada anterior de la misma referencia pasa a obsoleta."""
-    if receta.estado != "borrador":
-        raise ErrorNegocio("Solo se aprueban recetas en borrador.")
-    anterior = receta_aprobada(db, receta.referencia_id)
-    if anterior:
-        anterior.estado = "obsoleta"
-        auditar(db, usuario, "receta", anterior.id, "obsoleta", "aprobada", "obsoleta")
-    receta.estado = "aprobada"
-    receta.aprobada_por = usuario
-    receta.fecha_aprobacion = datetime.now()
-    auditar(db, usuario, "receta", receta.id, "aprobar", "borrador", "aprobada")
+# Ciclo de vida de la receta maestra: acción -> (estado de origen, estado de destino).
+CICLO_RECETA = {
+    "enviar_revision": ("en_elaboracion", "en_revision"),
+    "devolver": ("en_revision", "en_elaboracion"),
+    "aprobar": ("en_revision", "aprobada"),
+    "liberar": ("aprobada", "liberada"),
+}
+
+
+def cambiar_estado_receta(db: Session, receta: RecetaMaestra, accion: str, usuario: str, motivo: str = "") -> None:
+    """Mueve la receta en su ciclo de vida. Al liberarla, la versión liberada anterior pasa a obsoleta;
+    los lotes en curso terminan con la versión con la que empezaron."""
+    origen, destino = CICLO_RECETA[accion]
+    if receta.estado != origen:
+        raise ErrorNegocio(f"La receta está «{receta.estado.replace('_', ' ')}»; para esta acción debe estar «{origen.replace('_', ' ')}».")
+    if accion == "devolver" and not motivo.strip():
+        raise ErrorNegocio("Al devolver la receta, escriba las observaciones.")
+    if accion == "liberar":
+        anterior = receta_liberada(db, receta.referencia_id)
+        if anterior:
+            anterior.estado = "obsoleta"
+            auditar(db, usuario, "receta", anterior.id, "obsoleta", "liberada", "obsoleta")
+    if accion == "aprobar":
+        receta.aprobada_por = usuario
+        receta.fecha_aprobacion = datetime.now()
+    receta.estado = destino
+    auditar(db, usuario, "receta", receta.id, accion, origen, destino, motivo)
 
 
 # ---------------------------------------------------------------- Órdenes
@@ -178,9 +195,9 @@ def crear_orden(db: Session, referencia: Referencia, fecha: date, secuencia: int
                                                       OrdenProduccion.secuencia == secuencia))
     if ocupado:
         raise ErrorNegocio(f"El lote {secuencia} del {fecha:%d/%m/%Y} ya está programado ({ocupado.codigo}).")
-    receta = receta_aprobada(db, referencia.id)
+    receta = receta_liberada(db, referencia.id)
     if receta is None:
-        raise ErrorNegocio(f"{referencia.codigo} no tiene una receta maestra aprobada.")
+        raise ErrorNegocio(f"{referencia.codigo} no tiene una receta maestra liberada.")
     rc = receta_control(receta, litros)
     orden = OrdenProduccion(codigo=codigo, referencia=referencia, receta=receta, fecha=fecha, secuencia=secuencia,
                             litros_leche=litros, receta_control=json.dumps(rc, ensure_ascii=False),
@@ -645,6 +662,12 @@ def despachar_pedido(db: Session, pedido: Pedido, usuario: str) -> list[Despacho
             lote.cantidad_disponible -= usado
             if lote.cantidad_disponible <= 0:
                 lote.estado = "agotado"
+                orden = db.get(OrdenProduccion, lote.orden_id) if lote.orden_id else None
+                if orden is not None and orden.estado == "liberado":
+                    # Lote despachado por completo: el registro queda cerrado (Recetas y lotes, 7.2).
+                    orden.estado = "cerrado"
+                    registrar_evento(db, orden, "usuario", "cierre", {"pedido": pedido.codigo})
+                    auditar(db, usuario, "orden", orden.codigo, "cerrar", "liberado", "cerrado")
             pendiente -= usado
             linea.despachada += usado
             d = Despacho(linea=linea, lote=lote, cantidad=usado)

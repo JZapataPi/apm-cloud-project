@@ -137,3 +137,26 @@ def test_api_de_las_nuevas_pantallas(cliente):
     assert len(leche["recepciones"]) == 2 and leche["limites"]["acidez"]["max"] == 0.18
     r = cliente.post("/api/planta/eventos", headers=PLANTA, json={"tipo": "fase", "datos": {"nombre": "x"}})
     assert r.status_code == 404 or r.status_code == 422 or r.json()["registrado"]
+
+
+def test_lote_despachado_por_completo_queda_cerrado(db):
+    from app.models import Pedido
+    o = orden(db, f"YB200-{date.today() - timedelta(days=1):%Y%m%d}-1")
+    assert o.estado == "liberado"
+    pedido = db.scalar(select(Pedido).where(Pedido.codigo == "PED-0001"))
+    pedido.lineas[0].cantidad = o.unidades_buenas
+    s.despachar_pedido(db, pedido, "gerencia")
+    assert o.estado == "cerrado"
+
+
+def test_aprobar_receta_exige_firma_electronica(cliente):
+    entrar(cliente, "jefe")
+    rid = next(r["id"] for r in cliente.get("/api/recetas").json() if r["referencia"] == "YB-200")
+    nueva = cliente.post(f"/api/recetas/{rid}/nueva-version", json={"motivo": "Ajuste de azúcar"}).json()
+    assert cliente.post(f"/api/recetas/{nueva['id']}/enviar_revision", json={}).status_code == 200
+    entrar(cliente, "calidad")
+    r = cliente.post(f"/api/recetas/{nueva['id']}/aprobar", json={"clave": "otra"})
+    assert r.status_code == 422 and "Firma" in r.json()["detail"]
+    r = cliente.post(f"/api/recetas/{nueva['id']}/aprobar", json={"clave": "demo2026"})
+    assert r.json()["estado"] == "aprobada"
+    assert cliente.post(f"/api/recetas/{nueva['id']}/liberar", json={}).json()["estado"] == "liberada"

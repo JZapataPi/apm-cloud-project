@@ -15,7 +15,8 @@ const pct = (v, d = 1) => (v === null || v === undefined ? "—" : `${num(v * 10
 const cop = (v) => (v === null || v === undefined ? "—" : `$ ${num(v)}`);
 const fecha = (v) => (v ? new Date(v.length === 10 ? v + "T00:00" : v).toLocaleDateString("es-CO") : "—");
 const fechaHora = (v) => (v ? new Date(v).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "—");
-const estado = (e) => `<span class="estado ${esc(e)}">${esc(String(e).replace("_", " "))}</span>`;
+const ETIQUETAS = { en_elaboracion: "en elaboración", en_revision: "en revisión" };
+const estado = (e) => `<span class="estado ${esc(e)}">${esc(ETIQUETAS[e] || String(e).replaceAll("_", " "))}</span>`;
 const puede = (p) => usuario && usuario.permisos.includes(p);
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 
@@ -366,7 +367,7 @@ async function vRecetas() {
   const recetas = await api("/recetas");
   vista.innerHTML = `
     <h1>Recetas maestras</h1>
-    <p class="sub">ISA-88: la receta maestra aprobada se escala a una receta de control en cada orden. Para cambiarla se crea una versión nueva en borrador, que calidad aprueba.</p>
+    <p class="sub">ISA-88: la receta maestra liberada se escala a una receta de control en cada orden. Un cambio crea una versión nueva: en elaboración → en revisión → aprobada por calidad con firma electrónica → liberada. Al liberarla, la anterior queda obsoleta; los lotes en curso terminan con su versión.</p>
     <section class="panel" id="lista"></section>`;
   $("#lista").innerHTML = tabla([
     { t: "Receta", f: (r) => `<b>${esc(r.nombre)}</b>` }, { t: "Producto", f: (r) => esc(r.referencia_nombre) },
@@ -377,16 +378,26 @@ async function vRecetas() {
 
 async function vReceta(id) {
   const r = await api(`/recetas/${id}`);
-  const editable = r.estado === "borrador" && puede("recetas_editar");
+  const editable = r.estado === "en_elaboracion" && puede("recetas_editar");
+  const acciones = [
+    ["enviar_revision", "Enviar a revisión", r.estado === "en_elaboracion" && puede("recetas_editar")],
+    ["devolver", "Devolver con observaciones", r.estado === "en_revision" && puede("recetas_aprobar")],
+    ["aprobar", "Aprobar (firma electrónica)", r.estado === "en_revision" && puede("recetas_aprobar")],
+    ["liberar", "Liberar para producción", r.estado === "aprobada" && puede("recetas_liberar")],
+  ].filter((a) => a[2]);
   vista.innerHTML = `
     <p><a href="#/recetas">← Recetas</a></p>
     <h1>${esc(r.nombre)} ${estado(r.estado)}</h1>
     <p class="sub">${esc(r.referencia_nombre)} · cantidades por ${num(r.litros_base)} L de leche · ${esc(r.notas)}</p>
     <div class="acciones">
-      ${puede("recetas_editar") ? `<button class="sec" data-nueva>Crear versión nueva</button>` : ""}
-      ${editable ? `<button data-guardar>Guardar cambios</button>` : ""}
-      ${r.estado === "borrador" && puede("recetas_aprobar") ? `<button data-aprobar>Aprobar receta</button>` : ""}
+      ${puede("recetas_editar") && ["liberada", "aprobada"].includes(r.estado) ? `<button class="sec" data-nueva>Crear versión nueva</button>` : ""}
+      ${editable ? `<button class="sec" data-guardar>Guardar cambios</button>` : ""}
+      ${acciones.map(([a, t]) => `<button data-receta="${a}">${t}</button>`).join("")}
     </div>
+    ${r.aprobada_por ? `<p class="nota">Aprobada por ${esc(r.aprobada_por)} el ${fechaHora(r.fecha_aprobacion)}</p>` : ""}
+    <div id="firma" class="panel" hidden><h2>Firma electrónica</h2>
+      <form id="ff" class="fila"><label>Contraseña de ${esc(usuario.usuario)} <input type="password" name="clave" autocomplete="current-password" required></label>
+      <button>Firmar y aprobar</button></form></div>
     <div class="dos">
       <section class="panel"><h2>Fórmula</h2>${tabla([
         { t: "Insumo", f: (i) => esc(i.nombre) },
@@ -397,10 +408,23 @@ async function vReceta(id) {
         { t: "Valor", f: (p) => (editable ? `<input class="corto" data-par="${p.id}" value="${esc(p.valor)}">` : esc(p.valor)) },
         { t: "Unidad", f: (p) => esc(p.unidad) }], r.parametros)}</section>
     </div>`;
-  vista.querySelector("[data-nueva]")?.addEventListener("click", () =>
-    hacer(async () => { const n = await api(`/recetas/${id}/nueva-version`, { method: "POST" }); location.hash = `#/receta/${n.id}`; }, "Versión en borrador creada"));
-  vista.querySelector("[data-aprobar]")?.addEventListener("click", () =>
-    hacer(() => api(`/recetas/${id}/aprobar`, { method: "POST" }), "Receta aprobada; la versión anterior quedó obsoleta"));
+  vista.querySelector("[data-nueva]")?.addEventListener("click", () => {
+    const motivo = prompt("Motivo del cambio de receta:");
+    if (motivo) hacer(async () => { const n = await api(`/recetas/${id}/nueva-version`, { method: "POST", body: { motivo } }); location.hash = `#/receta/${n.id}`; }, "Versión nueva en elaboración");
+  });
+  const MENSAJES = { enviar_revision: "Receta enviada a revisión", devolver: "Receta devuelta a elaboración",
+    aprobar: "Receta aprobada", liberar: "Receta liberada; la versión anterior quedó obsoleta" };
+  vista.querySelectorAll("[data-receta]").forEach((b) => b.addEventListener("click", () => {
+    const accion = b.dataset.receta;
+    if (accion === "aprobar") { $("#firma").hidden = false; $("#ff [name=clave]").focus(); return; }
+    let motivo = "";
+    if (accion === "devolver") { motivo = prompt("Observaciones para quien elaboró la receta:"); if (!motivo) return; }
+    hacer(() => api(`/recetas/${id}/${accion}`, { method: "POST", body: { motivo } }), MENSAJES[accion]);
+  }));
+  $("#ff").addEventListener("submit", (e) => {
+    e.preventDefault();
+    hacer(() => api(`/recetas/${id}/aprobar`, { method: "POST", body: { clave: new FormData(e.target).get("clave") } }), MENSAJES.aprobar);
+  });
   vista.querySelector("[data-guardar]")?.addEventListener("click", () => {
     const ingredientes = {}, parametros = {};
     vista.querySelectorAll("[data-ing]").forEach((x) => (ingredientes[x.dataset.ing] = Number(x.value)));

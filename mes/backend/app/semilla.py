@@ -165,7 +165,7 @@ def cargar(db: Session) -> bool:
     db.flush()
 
     for codigo, formula in FORMULAS.items():
-        r = RecetaMaestra(referencia=refs[codigo], version=1, estado="aprobada", creada_por="admin",
+        r = RecetaMaestra(referencia=refs[codigo], version=1, estado="liberada", creada_por="admin",
                           aprobada_por="calidad", fecha_aprobacion=datetime(2027, 5, 3, 9, 0),
                           notas="Versión inicial validada en el arranque con producto (EDT 1.8.3).")
         r.ingredientes = [RecetaIngrediente(material=mats[m], cantidad=c) for m, c in formula]

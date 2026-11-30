@@ -30,10 +30,11 @@ th { font-size: 12px; color: var(--suave); font-weight: 600; background: #f9fafb
 td.num, th.num { text-align: right; white-space: nowrap; }
 tr.clic { cursor: pointer; } tr.clic:hover { background: var(--marca-claro); }
 .estado { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #e5e7eb; color: #374151; white-space: nowrap; }
-.estado.liberado, .estado.aprobada, .estado.aprobado, .estado.despachado { background: #dcfce7; color: var(--ok); }
+.estado.liberado, .estado.liberada, .estado.aprobado, .estado.despachado, .estado.recibida { background: #dcfce7; color: var(--ok); }
+.estado.aprobada, .estado.en_revision { background: var(--marca-claro); color: var(--marca); }
 .estado.en_proceso, .estado.liberada { background: var(--marca-claro); color: var(--marca); }
-.estado.envasado, .estado.borrador, .estado.cuarentena, .estado.abierto { background: #fef3c7; color: var(--alerta); }
-.estado.retenido, .estado.rechazado { background: #fee2e2; color: var(--error); }
+.estado.envasado, .estado.en_elaboracion, .estado.cuarentena, .estado.abierto, .estado.abierta { background: #fef3c7; color: var(--alerta); }
+.estado.retenido, .estado.rechazado, .estado.anulada { background: #fee2e2; color: var(--error); }
 .ok { color: var(--ok); font-weight: 600; } .no { color: var(--error); font-weight: 600; }
 button, .boton { font: inherit; padding: 7px 14px; border-radius: 4px; border: 1px solid var(--marca); background: var(--marca); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
 button.sec, .boton.sec { background: #fff; color: var(--marca); }

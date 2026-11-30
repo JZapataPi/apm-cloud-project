@@ -146,9 +146,13 @@ def ver_receta(rid: int, db: Session = Depends(get_db), _u=Depends(requiere("ver
     return ser.receta(_obtener(db, RecetaMaestra, rid))
 
 
+class Motivo(BaseModel):
+    motivo: str = ""
+
+
 @router.post("/recetas/{rid}/nueva-version", tags=["Recetas"])
-def nueva_version(rid: int, db: Session = Depends(get_db), u=Depends(requiere("recetas_editar"))):
-    copia = s.nueva_version(db, _obtener(db, RecetaMaestra, rid), u.usuario)
+def nueva_version(rid: int, m: Motivo, db: Session = Depends(get_db), u=Depends(requiere("recetas_editar"))):
+    copia = s.nueva_version(db, _obtener(db, RecetaMaestra, rid), u.usuario, m.motivo)
     db.commit()
     return ser.receta(copia)
 
@@ -162,8 +166,8 @@ class CambiosReceta(BaseModel):
 @router.put("/recetas/{rid}", tags=["Recetas"])
 def editar_receta(rid: int, c: CambiosReceta, db: Session = Depends(get_db), u=Depends(requiere("recetas_editar"))):
     r = _obtener(db, RecetaMaestra, rid)
-    if r.estado != "borrador":
-        raise s.ErrorNegocio("Solo se edita una receta en borrador; cree una versión nueva.")
+    if r.estado != "en_elaboracion":
+        raise s.ErrorNegocio("Solo se edita una receta en elaboración; cree una versión nueva.")
     for i in r.ingredientes:
         if i.id in c.ingredientes and c.ingredientes[i.id] != i.cantidad:
             s.auditar(db, u.usuario, "receta", r.id, f"ingrediente {i.material.codigo}", i.cantidad, c.ingredientes[i.id])
@@ -178,10 +182,26 @@ def editar_receta(rid: int, c: CambiosReceta, db: Session = Depends(get_db), u=D
     return ser.receta(r)
 
 
-@router.post("/recetas/{rid}/aprobar", tags=["Recetas"])
-def aprobar(rid: int, db: Session = Depends(get_db), u=Depends(requiere("recetas_aprobar"))):
+class AccionReceta(BaseModel):
+    motivo: str = ""
+    clave: str = Field(default="", description="Firma electrónica: contraseña del usuario que aprueba")
+
+
+PERMISO_RECETA = {"enviar_revision": "recetas_editar", "devolver": "recetas_aprobar", "aprobar": "recetas_aprobar",
+                  "liberar": "recetas_liberar"}
+
+
+@router.post("/recetas/{rid}/{accion}", tags=["Recetas"])
+def accion_receta(rid: int, accion: str, a: AccionReceta, db: Session = Depends(get_db),
+                  u=Depends(usuario_actual)):
+    if accion not in PERMISO_RECETA:
+        raise HTTPException(404, "Acción desconocida")
+    if not puede(u.rol, PERMISO_RECETA[accion]):
+        raise HTTPException(403, "Su rol no tiene permiso para esta acción")
+    if accion == "aprobar" and not verificar_clave(a.clave, u.hash_clave):
+        raise HTTPException(422, "Firma electrónica inválida: la contraseña no coincide.")
     r = _obtener(db, RecetaMaestra, rid)
-    s.aprobar_receta(db, r, u.usuario)
+    s.cambiar_estado_receta(db, r, accion, u.usuario, a.motivo)
     db.commit()
     return ser.receta(r)
 

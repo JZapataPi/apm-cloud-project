@@ -15,6 +15,7 @@ PERMISOS = {
     "ver": set(ROLES),
     "recetas_editar": {"jefe_produccion", "calidad"},
     "recetas_aprobar": {"calidad"},
+    "recetas_liberar": {"jefe_produccion", "calidad"},
     "ordenes_programar": {"jefe_produccion"},
     "ordenes_operar": {"jefe_produccion", "operador"},
     "lote_medir": {"jefe_produccion", "operador", "calidad"},

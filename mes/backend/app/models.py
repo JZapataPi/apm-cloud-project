@@ -80,8 +80,8 @@ class RecetaMaestra(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     referencia_id: Mapped[int] = mapped_column(ForeignKey("referencias.id"))
     version: Mapped[int] = mapped_column(Integer, default=1)
-    # borrador, aprobada, obsoleta
-    estado: Mapped[str] = mapped_column(String(20), default="borrador")
+    # en_elaboracion, en_revision, aprobada, liberada, obsoleta (Recetas y lotes, 6.4)
+    estado: Mapped[str] = mapped_column(String(20), default="en_elaboracion")
     litros_base: Mapped[float] = mapped_column(Float, default=550.0)
     notas: Mapped[str] = mapped_column(Text, default="")
     creada_por: Mapped[str] = mapped_column(String(40), default="")
