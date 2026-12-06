@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useCallback, useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { TENANT_NAME } from '../../lib/config';
 import { roleLabel } from '../../lib/labels';
@@ -39,9 +39,7 @@ function readCollapsed(): boolean {
 
 export function AppShell() {
   const { user, logout } = useAuth();
-  const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((c) => {
@@ -55,22 +53,8 @@ export function AppShell() {
     });
   }, []);
 
-  // Close the mobile drawer after navigating.
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
-
   return (
-    <div className="app-shell" data-collapsed={collapsed} data-mobile-open={mobileOpen}>
+    <div className="app-shell" data-collapsed={collapsed}>
       <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
@@ -81,7 +65,7 @@ export function AppShell() {
             <img src="/brand/isotipo.svg" alt="Cremia Automations" width={36} height={36} />
           </span>
           <span className="sidebar__product" translate="no">
-            <strong>Cremia MES</strong>
+            <strong>Cremia MES/ERP</strong>
             <span>Gestión de planta</span>
           </span>
         </div>
@@ -118,27 +102,10 @@ export function AppShell() {
           </button>
         </div>
       </aside>
-      <button
-        type="button"
-        className="sidebar-backdrop"
-        onClick={() => setMobileOpen(false)}
-        aria-label="Cerrar menú"
-        tabIndex={-1}
-      />
 
       <div className="workspace">
         <header className="topbar">
-          <button
-            type="button"
-            className="btn btn--quiet btn--icon topbar__menu"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-expanded={mobileOpen}
-            aria-controls="menu-principal"
-            aria-label="Abrir menú"
-          >
-            <Icon name="menu" />
-          </button>
-          <Link to="/" className="brand" aria-label={`Cremia MES, ${TENANT_NAME}: ir al panel`}>
+          <Link to="/" className="brand" aria-label={`Cremia MES/ERP, ${TENANT_NAME}: ir al panel`}>
             <img className="brand__logo" src="/brand/logo_horizontal.svg" alt="Cremia Automations" width={127} height={44} />
             <span className="site">
               <span className="site__name" translate="no">{TENANT_NAME}</span>

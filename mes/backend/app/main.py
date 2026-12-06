@@ -84,7 +84,7 @@ TAGS = [
 ]
 
 app = FastAPI(
-    title="Cremia MES - Planta la Hacienda",
+    title="Cremia MES/ERP - Planta la Hacienda",
     version=__version__,
     description=DESCRIPTION,
     openapi_tags=TAGS,

@@ -228,8 +228,8 @@ a:hover {
   flex: none;
   width: 40px;
   height: 40px;
-  padding: 2px;
-  background: var(--surface);
+  padding: 0;
+  background: transparent;
   border-radius: var(--radius);
 }
 
@@ -504,65 +504,9 @@ a:hover {
 }
 
 @media (max-width: 900px) {
-  .app-shell,
-  .app-shell[data-collapsed='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 40;
-    width: min(280px, 85vw);
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 200ms ease, visibility 0s linear 200ms;
-  }
-
-  .app-shell[data-mobile-open='true'] .sidebar {
-    transform: none;
-    visibility: visible;
-    transition: transform 200ms ease;
-  }
-
-  .app-shell[data-mobile-open='true'] .sidebar-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    background: rgba(8, 47, 64, 0.45);
-  }
-
-  .app-shell[data-collapsed='true'] .sidebar__product,
-  .app-shell[data-collapsed='true'] .nav-link__label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-
-  .app-shell[data-collapsed='true'] .sidebar__head {
-    justify-content: flex-start;
-    padding: 0 16px;
-  }
-
-  .app-shell[data-collapsed='true'] .nav-link {
-    justify-content: flex-start;
-    padding: 8px 12px;
-  }
-
-  .sidebar__foot {
-    display: none;
-  }
-
   .topbar {
     padding: 0 12px;
     gap: 10px;
-  }
-
-  .topbar__menu {
-    display: inline-flex;
   }
 
   .brand__logo {
