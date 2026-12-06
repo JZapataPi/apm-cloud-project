@@ -128,6 +128,26 @@ reads all existing MQTT signals from context and drives the whole dashboard. Tab
 - **Histórico** – batch history and OEE samples read from PostgreSQL.
 - **Lote** – current batch card (recipe, status, produced/target, elapsed, ETA).
 
+### HMI Style Guide (ISA-101)
+
+The SCADA follows the visual principles of ANSI/ISA-101.01 (High-Performance HMI).
+"Gray is good": when everything is normal the screen stays neutral; color draws
+attention only when something needs it.
+
+- **Neutral background**: light gray `#E0E0E0` (page) / `#F0F0F0` (cards). No
+  gradients, no black backgrounds.
+- **No decoration**: no gradients, shadows, glows or hover animations; flat 2D.
+- **Color semantics** (reserved and consistent):
+  - `#2E7D32` dark green — running / communication OK.
+  - `#9E9E9E` gray — stopped / neutral state.
+  - `#C62828` red — abnormal condition / high-critical alarm.
+  - `#F57C00` amber — warning / medium alarm.
+- **Normal values** are dark gray text (`#212121`); labels are muted (`#616161`).
+- **State is never color-only**: every indicator carries a text label, and the
+  overall line state is also shown as text ("EN MARCHA", "DETENIDA", ...).
+- **Buttons are neutral** (gray); saturated colors are reserved for alarms.
+- **Consistency**: same typography, sizes and semantics across all tabs.
+
 ### Shared database (PostgreSQL)
 
 `compose.yaml` runs a **PostgreSQL** service (`postgres:16-alpine`) used now by the

@@ -51,7 +51,7 @@
         ],
         "showPathInSidebar": false,
         "headerContent": "dashboard",
-        "navigationStyle": "icon",
+        "navigationStyle": "none",
         "titleBarStyle": "fixed",
         "showReconnectNotification": true,
         "notificationDisplayTime": 1,
@@ -61,13 +61,13 @@
     {
         "id": "ed626ace60608f61",
         "type": "ui-theme",
-        "name": "Control Room Dark",
+        "name": "ISA-101 Gris Neutro",
         "colors": {
-            "surface": "#12161c",
-            "primary": "#22d3ee",
-            "bgPage": "#0a0e14",
-            "groupBg": "#151b24",
-            "groupOutline": "#2a3441"
+            "surface": "#E8E8E8",
+            "primary": "#37474F",
+            "bgPage": "#E0E0E0",
+            "groupBg": "#F0F0F0",
+            "groupOutline": "#BDBDBD"
         },
         "sizes": {
             "density": "comfortable",
@@ -828,7 +828,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "green",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -892,7 +892,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "red",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -956,7 +956,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "green",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -1020,7 +1020,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "red",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -1079,18 +1079,18 @@
             {
                 "value": "false",
                 "valueType": "bool",
-                "color": "#ff0000"
+                "color": "#9E9E9E"
             },
             {
                 "value": "true",
                 "valueType": "bool",
-                "color": "#00ff00"
+                "color": "#2E7D32"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 440,
         "y": 400,
         "wires": []
@@ -1159,18 +1159,18 @@
             {
                 "value": "false",
                 "valueType": "bool",
-                "color": "#ff0000"
+                "color": "#9E9E9E"
             },
             {
                 "value": "true",
                 "valueType": "bool",
-                "color": "#00ff00"
+                "color": "#2E7D32"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 430,
         "y": 820,
         "wires": []
@@ -1540,7 +1540,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "green",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -1604,7 +1604,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "red",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -1695,18 +1695,18 @@
             {
                 "value": "false",
                 "valueType": "bool",
-                "color": "#ff0000"
+                "color": "#9E9E9E"
             },
             {
                 "value": "true",
                 "valueType": "bool",
-                "color": "#00ff00"
+                "color": "#2E7D32"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 620,
         "y": 1680,
         "wires": []
@@ -1723,7 +1723,7 @@
         "width": 12,
         "height": 2,
         "head": "",
-        "format": "<template><div class='scada-banner'><div class='scada-banner__left'><div class='scada-banner__title'>SCADA Cremia Automations</div><div class='scada-banner__subtitle'>Planta La Hacienda</div></div><div class='scada-banner__right'><div class='scada-banner__clock'>{{ clock }}</div><div class='scada-banner__date'>{{ date }}</div><div class='scada-banner__legend'><span class='dot dot--on'></span>En marcha<span class='dot dot--off'></span>Detenido</div></div></div></template><script>export default { data () { return { now: new Date() } }, computed: { clock () { return this.now.toLocaleTimeString('es-CO', { hour12: false }) }, date () { return this.now.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) } }, mounted () { this.timer = setInterval(() => { this.now = new Date() }, 1000) }, unmounted () { clearInterval(this.timer) } }</script><style>.scada-banner{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 4px;flex-wrap:wrap}.scada-banner__title{font-size:1.4rem;font-weight:800;letter-spacing:.02em;color:#e6f7fb}.scada-banner__subtitle{font-size:.78rem;text-transform:uppercase;letter-spacing:.14em;color:#22d3ee;margin-top:3px}.scada-banner__right{text-align:right}.scada-banner__clock{font-size:1.7rem;font-weight:700;color:#ffffff;font-variant-numeric:tabular-nums}.scada-banner__date{font-size:.74rem;color:rgba(255,255,255,.55);text-transform:capitalize}.scada-banner__legend{margin-top:6px;font-size:.72rem;color:rgba(255,255,255,.65)}.scada-banner .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 12px;vertical-align:middle}.scada-banner .dot--on{background:#22c55e;box-shadow:0 0 8px #22c55e}.scada-banner .dot--off{background:#ef4444;box-shadow:0 0 8px #ef4444}</style>",
+        "format": "<template><div class='scada-banner'><div class='scada-banner__left'><div class='scada-banner__title'>SCADA Cremia Automations</div><div class='scada-banner__subtitle'>Planta La Hacienda</div></div><div class='scada-banner__right'><div class='scada-banner__clock'>{{ clock }}</div><div class='scada-banner__date'>{{ date }}</div><div class='scada-banner__legend'><span class='dot dot--on'></span>En marcha<span class='dot dot--off'></span>Detenido</div></div></div></template>\n<script>export default { data () { return { now: new Date() } }, computed: { clock () { return this.now.toLocaleTimeString('es-CO', { hour12: false }) }, date () { return this.now.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) } }, mounted () { this.timer = setInterval(() => { this.now = new Date() }, 1000) }, unmounted () { clearInterval(this.timer) } }</script>\n<style>\n.scada-banner{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 4px;flex-wrap:wrap}\n.scada-banner__title{font-size:1.3rem;font-weight:700;letter-spacing:.02em;color:#212121}\n.scada-banner__subtitle{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:#616161;margin-top:3px}\n.scada-banner__right{text-align:right}\n.scada-banner__clock{font-size:1.6rem;font-weight:700;color:#212121;font-variant-numeric:tabular-nums}\n.scada-banner__date{font-size:.74rem;color:#616161;text-transform:capitalize}\n.scada-banner__legend{margin-top:6px;font-size:.72rem;color:#616161}\n.scada-banner .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 12px;vertical-align:middle}\n.scada-banner .dot--on{background:#2E7D32}\n.scada-banner .dot--off{background:#9E9E9E}\n</style>",
         "noerr": 0,
         "storeOutMessages": true,
         "passthru": true,
@@ -1748,7 +1748,7 @@
         "width": 0,
         "height": 0,
         "head": "",
-        "format": "html,body{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif}.v-application,.nrdb-app{background:radial-gradient(1200px 600px at 15% -10%, #10202b 0%, #0a0e14 55%) fixed !important}.nrdb-ui-group>.v-card{background:linear-gradient(180deg, rgba(34,211,238,0.06) 0%, rgba(34,211,238,0) 40%), rgb(var(--v-theme-group-background));border:1px solid rgb(var(--v-theme-group-outline)) !important;box-shadow:0 10px 30px rgba(0,0,0,0.35);transition:box-shadow .2s ease, border-color .2s ease, transform .2s ease}.nrdb-ui-group>.v-card:hover{border-color:rgba(34,211,238,0.45) !important;box-shadow:0 14px 42px rgba(0,0,0,0.5);transform:translateY(-1px)}.nrdb-ui-group .v-card-title{text-transform:uppercase;letter-spacing:.08em;font-size:.8rem !important;font-weight:700 !important;color:rgba(230,247,251,0.75) !important;padding-bottom:4px}.nrdb-ui-group .v-card-title::before{content:'';display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:2px;background:#22d3ee;box-shadow:0 0 8px rgba(34,211,238,0.8);vertical-align:middle}.nrdb-ui-widget.nrdb-ui-text{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.nrdb-ui-text-label{font-size:.72rem !important;letter-spacing:.06em;text-transform:uppercase;color:rgba(230,247,251,0.55) !important;display:block}.nrdb-ui-text-value{font-size:2rem !important;font-weight:800 !important;line-height:1.05 !important;color:#22d3ee !important;font-variant-numeric:tabular-nums}.nrdb-ui-widget.nrdb-ui-button .v-btn{border-radius:10px;font-weight:700;letter-spacing:.06em}.nrdb-ui-widget.nrdb-ui-form .v-btn{border-radius:10px}.nrdb-app .v-tab{text-transform:none;letter-spacing:.02em;font-weight:600}.nrdb-ui-led{filter:drop-shadow(0 0 6px rgba(34,211,238,0.25))}.nrdb-ui-led{padding:2px 6px}.nrdb-ui-led .nrdb-ui-led-label{font-size:.82rem !important;font-weight:600;letter-spacing:.02em;color:rgba(230,247,251,.85) !important}.nrdb-ui-led-bulb{min-width:20px;min-height:20px}",
+        "format": "html,body{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif}\n.v-application,.nrdb-app{background:#E0E0E0 !important}\n.nrdb-ui-group>.v-card{background:#F0F0F0 !important;border:1px solid #BDBDBD !important;box-shadow:none !important;border-radius:6px !important}\n.nrdb-ui-group>.v-card:hover{border-color:#9E9E9E !important;box-shadow:none !important;transform:none}\n.nrdb-ui-group .v-card-title{text-transform:uppercase;letter-spacing:.08em;font-size:.8rem !important;font-weight:700 !important;color:#424242 !important;padding-bottom:4px}\n.nrdb-ui-group .v-card-title::before{content:'';display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:1px;background:#616161;vertical-align:middle}\n.nrdb-ui-widget.nrdb-ui-text{background:#FFFFFF;border:1px solid #D6D6D6;border-radius:4px;padding:8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}\n.nrdb-ui-text-label{font-size:.72rem !important;letter-spacing:.06em;text-transform:uppercase;color:#616161 !important;display:block}\n.nrdb-ui-text-value{font-size:2rem !important;font-weight:800 !important;line-height:1.05 !important;color:#212121 !important;font-variant-numeric:tabular-nums}\n.nrdb-ui-widget.nrdb-ui-button .v-btn{border-radius:4px;font-weight:600;letter-spacing:.04em}\n.nrdb-ui-widget.nrdb-ui-form .v-btn{border-radius:4px}\n.nrdb-app .v-tab{text-transform:none;letter-spacing:.02em;font-weight:600}\n.nrdb-ui-led{filter:none;padding:2px 6px}\n.nrdb-ui-led .nrdb-ui-led-label{font-size:.82rem !important;font-weight:600;letter-spacing:.02em;color:#424242 !important}\n.nrdb-ui-led-bulb{min-width:20px;min-height:20px;box-shadow:none !important}\n.nrdb-ui-led-bulb-on{background:var(--ui-led-color) !important}",
         "storeOutMessages": true,
         "passthru": true,
         "resendOnRefresh": true,
@@ -2096,18 +2096,18 @@
             {
                 "value": "false",
                 "valueType": "bool",
-                "color": "#ff0000"
+                "color": "#C62828"
             },
             {
                 "value": "true",
                 "valueType": "bool",
-                "color": "#00ff00"
+                "color": "#2E7D32"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3060,
         "y": 1180,
         "wires": []
@@ -2128,18 +2128,18 @@
             {
                 "value": "false",
                 "valueType": "bool",
-                "color": "#ff0000"
+                "color": "#C62828"
             },
             {
                 "value": "true",
                 "valueType": "bool",
-                "color": "#00ff00"
+                "color": "#2E7D32"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3060,
         "y": 1220,
         "wires": []
@@ -2335,7 +2335,7 @@
         "payloadType": "bool",
         "topic": "topic",
         "topicType": "msg",
-        "buttonColor": "blue",
+        "buttonColor": "grey",
         "textColor": "",
         "iconColor": "",
         "enableClick": true,
@@ -2414,12 +2414,12 @@
         "removeOlderUnit": "60",
         "removeOlderPoints": "",
         "colors": [
-            "#22d3ee",
-            "#f59e0b",
-            "#22c55e",
-            "#ef4444",
-            "#a78bfa",
-            "#64748b"
+            "#1565C0",
+            "#2E7D32",
+            "#F57C00",
+            "#C62828",
+            "#6A1B9A",
+            "#616161"
         ],
         "textColor": [
             "#666666"
@@ -2471,12 +2471,12 @@
         "removeOlderUnit": "60",
         "removeOlderPoints": "",
         "colors": [
-            "#22d3ee",
-            "#f59e0b",
-            "#22c55e",
-            "#ef4444",
-            "#a78bfa",
-            "#64748b"
+            "#1565C0",
+            "#2E7D32",
+            "#F57C00",
+            "#C62828",
+            "#6A1B9A",
+            "#616161"
         ],
         "textColor": [
             "#666666"
@@ -2803,7 +2803,7 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Hist lotes",
-        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(started_at,'DD/MM HH24:MI') AS inicio, recipe AS receta, route AS ruta, target_units AS meta, units_produced AS producido, units_packaged AS empacado, status AS estado FROM batches ORDER BY started_at DESC LIMIT 20\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_batches: \" + (e && e.message ? e.message : e)); }\n})();\n",
+        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(started_at AT TIME ZONE 'America/Bogota','DD/MM HH24:MI') AS inicio, recipe AS receta, route AS ruta, target_units AS meta, units_produced AS producido, units_packaged AS empacado, status AS estado FROM batches ORDER BY started_at DESC LIMIT 20\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_batches: \" + (e && e.message ? e.message : e)); }\n})();\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -2823,7 +2823,7 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Hist OEE",
-        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(ts,'HH24:MI:SS') AS hora, recipe AS receta, round(availability::numeric,1) AS disp, round(performance::numeric,1) AS rend, round(quality::numeric,1) AS cal, round(oee::numeric,1) AS oee, round(rate_u_min::numeric,1) AS vel FROM oee_samples ORDER BY ts DESC LIMIT 30\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_oee: \" + (e && e.message ? e.message : e)); }\n})();\n",
+        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(ts AT TIME ZONE 'America/Bogota','HH24:MI:SS') AS hora, recipe AS receta, round(availability::numeric,1) AS disp, round(performance::numeric,1) AS rend, round(quality::numeric,1) AS cal, round(oee::numeric,1) AS oee, round(rate_u_min::numeric,1) AS vel FROM oee_samples ORDER BY ts DESC LIMIT 30\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_oee: \" + (e && e.message ? e.message : e)); }\n})();\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -2843,7 +2843,7 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Hist alarmas",
-        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(ts,'DD/MM HH24:MI:SS') AS hora, severity AS severidad, code AS codigo, message AS mensaje, CASE WHEN acked_at IS NULL THEN 'No' ELSE 'Si' END AS ack, CASE WHEN cleared_at IS NULL THEN 'Activa' ELSE 'Normal' END AS estado FROM alarms ORDER BY ts DESC LIMIT 30\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_alarms: \" + (e && e.message ? e.message : e)); }\n})();\n",
+        "func": "(async () => {\n  try {\n    const pool = global.get(\"pgpool\");\n    if (!pool) return;\n    const res = await pool.query(\"SELECT to_char(ts AT TIME ZONE 'America/Bogota','DD/MM HH24:MI:SS') AS hora, severity AS severidad, code AS codigo, message AS mensaje, CASE WHEN acked_at IS NULL THEN 'No' ELSE 'Si' END AS ack, CASE WHEN cleared_at IS NULL THEN 'Activa' ELSE 'Normal' END AS estado FROM alarms ORDER BY ts DESC LIMIT 30\");\n    node.send({ payload: res.rows });\n  } catch (e) { node.error(\"hist_alarms: \" + (e && e.message ? e.message : e)); }\n})();\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -3047,23 +3047,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1500,
         "wires": []
@@ -3084,23 +3084,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3040,
         "y": 1540,
         "wires": []
@@ -3121,23 +3121,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1580,
         "wires": []
@@ -3158,23 +3158,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1620,
         "wires": []
@@ -3195,23 +3195,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1680,
         "wires": []
@@ -3232,23 +3232,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1720,
         "wires": []
@@ -3269,23 +3269,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1780,
         "wires": []
@@ -3306,23 +3306,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1840,
         "wires": []
@@ -3343,23 +3343,23 @@
             {
                 "value": 0,
                 "valueType": "num",
-                "color": "#3a3f46"
+                "color": "#BDBDBD"
             },
             {
                 "value": 1,
                 "valueType": "num",
-                "color": "#f59e0b"
+                "color": "#F57C00"
             },
             {
                 "value": 2,
                 "valueType": "num",
-                "color": "#ef4444"
+                "color": "#C62828"
             }
         ],
         "allowColorForValueInMessage": false,
         "shape": "circle",
         "showBorder": true,
-        "showGlow": true,
+        "showGlow": false,
         "x": 3030,
         "y": 1880,
         "wires": []
@@ -3390,7 +3390,7 @@
         "width": 12,
         "height": 1,
         "head": "",
-        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:radial-gradient(#ffffff59,#ffffff00 70%),#ef4444;box-shadow:0 0 12px #ef4444}\n.at-amber{background:radial-gradient(#ffffff59,#ffffff00 70%),#f59e0b;box-shadow:0 0 12px #f59e0b}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#e6f7fb;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:rgba(230,247,251,.55)}\n</style>",
+        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:#C62828}\n.at-amber{background:#F57C00}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#212121;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:#616161}\n</style>",
         "noerr": 0,
         "storeOutMessages": true,
         "passthru": true,
@@ -3415,7 +3415,7 @@
         "width": 8,
         "height": 2,
         "head": "",
-        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:radial-gradient(#ffffff59,#ffffff00 70%),#ef4444;box-shadow:0 0 12px #ef4444}\n.at-amber{background:radial-gradient(#ffffff59,#ffffff00 70%),#f59e0b;box-shadow:0 0 12px #f59e0b}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#e6f7fb;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:rgba(230,247,251,.55)}\n</style>",
+        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:#C62828}\n.at-amber{background:#F57C00}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#212121;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:#616161}\n</style>",
         "noerr": 0,
         "storeOutMessages": true,
         "passthru": true,
