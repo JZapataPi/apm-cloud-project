@@ -100,12 +100,23 @@ def derive_line_status(
 _PRODUCTION_SQL = text(
     """
     SELECT COALESCE(SUM(units_produced), 0) AS produced,
-           COALESCE(SUM(units_packaged), 0) AS packaged,
-           COUNT(*) FILTER (WHERE status = 'RUNNING') AS running
+           COALESCE(SUM(units_packaged), 0) AS packaged
       FROM batches
-     WHERE (started_at >= :start AND started_at < :end) OR status = 'RUNNING'
+     WHERE started_at >= :start AND started_at < :end
     """
 )
+
+# A batch is only "running" while the SCADA keeps updating it. If Node-RED restarts
+# mid-batch, the row stays RUNNING forever (orphan). A real running batch gets an
+# oee_sample every ~30 s (db_writer) regardless of machine pause; require recent
+# activity (or a recent start), otherwise it is treated as an orphan: not counted/listed.
+ACTIVE_RUNNING = (
+    "b.status = 'RUNNING' "
+    "AND COALESCE((SELECT MAX(s.ts) FROM oee_samples s WHERE s.batch_id = b.id), "
+    "b.started_at) > now() - interval '10 minutes'"
+)
+
+_RUNNING_COUNT_SQL = text(f"SELECT COUNT(*) FROM batches b WHERE {ACTIVE_RUNNING}")
 
 _COMPLETED_SQL = text(
     """
@@ -128,15 +139,19 @@ _AVG_OEE_SQL = text(
     """
 )
 
+# Ignore stale "never cleared" alarms (e.g. the SCADA was restarted while they were
+# active, so it stopped writing cleared_at). Only recent, still-open alarms count.
 _ACTIVE_ALARMS_SQL = text(
     """
     SELECT COALESCE(severity, 'sin_severidad') AS severity, COUNT(*) AS n
-      FROM alarms WHERE cleared_at IS NULL GROUP BY 1
+      FROM alarms
+     WHERE cleared_at IS NULL AND ts > now() - interval '24 hours'
+     GROUP BY 1
     """
 )
 
 _CURRENT_BATCHES_SQL = text(
-    """
+    f"""
     SELECT b.id, b.recipe, r.name AS recipe_name, b.route, b.status, b.started_at,
            b.target_units, b.units_produced, b.units_packaged,
            o.oee, o.availability, o.performance, o.quality, o.rate_u_min, o.ts AS oee_ts
@@ -149,7 +164,7 @@ _CURRENT_BATCHES_SQL = text(
              ORDER BY s.ts DESC
              LIMIT 1
            ) o ON true
-     WHERE b.status = 'RUNNING'
+     WHERE {ACTIVE_RUNNING}
      ORDER BY b.started_at DESC NULLS LAST
     """
 )
@@ -207,6 +222,7 @@ def get_kpis(db: Session, period: str, tz: ZoneInfo, now: datetime | None = None
     params = {"start": window.start, "end": window.end}
 
     prod = db.execute(_PRODUCTION_SQL, params).one()
+    running = db.execute(_RUNNING_COUNT_SQL).scalar_one()
     completed = db.execute(_COMPLETED_SQL, params).scalar_one()
     avg = db.execute(_AVG_OEE_SQL, params).one()
     alarms = {r.severity: int(r.n) for r in db.execute(_ACTIVE_ALARMS_SQL).all()}
@@ -221,7 +237,7 @@ def get_kpis(db: Session, period: str, tz: ZoneInfo, now: datetime | None = None
         generated_at=now,
         units_produced=int(prod.produced),
         units_packaged=int(prod.packaged),
-        running_batches=int(prod.running),
+        running_batches=int(running),
         completed_batches=int(completed),
         avg_oee=avg.oee,
         avg_availability=avg.availability,

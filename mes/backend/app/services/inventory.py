@@ -343,7 +343,15 @@ def batch_consumption_registered(db: Session, batch_id: str) -> bool:
     return (
         db.scalar(
             select(StockMovement.id)
-            .where(and_(StockMovement.ref == batch_id, StockMovement.type == "OUT"))
+            .where(
+                and_(
+                    StockMovement.ref == batch_id,
+                    StockMovement.type == "OUT",
+                    # Only the automatic theoretical BOM consumption counts. A manual
+                    # OUT that happens to use the batch id as `ref` must not block it.
+                    StockMovement.reason.like("Consumo teórico%"),
+                )
+            )
             .limit(1)
         )
         is not None

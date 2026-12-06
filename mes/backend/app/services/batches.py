@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import Select, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -179,7 +179,12 @@ def get_batch_detail(db: Session, batch_id: str) -> BatchDetail:
             AlarmOut.model_validate(a)
             for a in db.scalars(
                 select(Alarm)
-                .where(Alarm.ts >= batch.started_at, Alarm.ts <= until)
+                # Overlap with the batch window: include alarms raised before the batch
+                # that were still active during it (cleared_at IS NULL or after start).
+                .where(
+                    Alarm.ts <= until,
+                    or_(Alarm.cleared_at.is_(None), Alarm.cleared_at >= batch.started_at),
+                )
                 .order_by(Alarm.ts.asc())
                 .limit(MAX_DETAIL_ALARMS)
             ).all()
