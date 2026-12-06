@@ -15,12 +15,16 @@ The guiding idea:
 ```text
 apm-cloud-project/
 ├── README.md               # this file
-├── compose.yaml            # Node-RED service + shared PostgreSQL
+├── compose.yaml            # Node-RED service + shared PostgreSQL + MES/ERP services
 ├── compose.dev.yaml        # dev-only overlay: virtual line simulator
 ├── .gitignore              # keeps secrets and runtime data out of Git
 ├── .env.example            # environment template (placeholders only)
 ├── db/
 │   └── init.sql            # shared DB schema + recipe seed (first boot)
+├── mes/                    # MES/ERP web app (Etapa 2), see mes/README.md
+│   ├── README.md
+│   ├── backend/            # FastAPI API (port 8000)
+│   └── frontend/           # React SPA served by nginx (port 8080)
 ├── node-red-data/          # bind-mounted to the SCADA container's /data
 │   ├── settings.js         # Node-RED runtime settings (tracked)
 │   ├── flows.json          # your flow definition (tracked — your work)
@@ -159,6 +163,30 @@ module exposed in `settings.js` (`functionGlobalContext`). Credentials come from
 
 ---
 
+## MES/ERP (Etapa 2)
+
+`compose.yaml` also runs the **Cremia MES/ERP** for *Planta la Hacienda*:
+`mes-backend` (FastAPI) and `mes-frontend` (React + nginx). Both are built from
+`mes/` and use the same `postgres` service: the MES reads the SCADA tables,
+creates its own tables at startup and never sends commands to the line.
+
+```bash
+cp .env.example .env    # or add the "MES/ERP" block to your existing .env
+docker compose up -d --build
+```
+
+| Service | URL |
+|---|---|
+| SCADA Node-RED | http://localhost:1880 |
+| MES/ERP frontend | http://localhost:8080 |
+| MES/ERP API docs | http://localhost:8000/docs |
+| PostgreSQL | `127.0.0.1:5432` |
+
+Initial credentials, roles, endpoints, ECS notes and SCADA integration rules are
+in [mes/README.md](mes/README.md) (in Spanish).
+
+---
+
 ## Stopping and starting
 
 ```bash
@@ -281,6 +309,6 @@ Use the ECS editor only to (re)enter credentials, not to diverge the flows.
 ## Out of scope (for now)
 
 No CI/CD, automatic deployment, OBS backups or production security hardening yet.
-This structure is intentionally compatible with adding them later. HiveMQ, a
-database and other services will be external; this Compose file runs Node-RED
-only.
+This structure is intentionally compatible with adding them later. HiveMQ and
+other services will be external; this Compose file runs Node-RED, the shared
+PostgreSQL database and the MES/ERP (`mes-backend`, `mes-frontend`).

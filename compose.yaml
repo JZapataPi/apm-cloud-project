@@ -1,4 +1,5 @@
-# Docker Compose definition for the Node-RED instance.
+# Docker Compose definition for the SCADA (Node-RED), the shared PostgreSQL
+# database and the MES/ERP web application (Etapa 2).
 #
 # - Uses the official Node-RED image, pinned to a specific version so that the
 #   local machine and the Huawei Cloud ECS run the exact same runtime.
@@ -9,6 +10,10 @@
 # - The custom entrypoint installs the palette nodes listed in
 #   node-red-data/package.json before Node-RED starts, so a fresh clone of this
 #   repo runs with zero manual node installation.
+# - The MES/ERP (mes-backend: FastAPI on 8000, mes-frontend: React + nginx on
+#   8080) is built from ./mes and reuses the same `postgres` service; it reads
+#   the SCADA tables and creates its own tables at startup. It never sends
+#   MQTT commands: line control stays in the SCADA. See mes/README.md.
 
 services:
   node-red:
@@ -69,6 +74,80 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # MES/ERP backend (FastAPI). Connects to the shared `postgres` service above
+  # (no second database): reads batches, oee_samples, alarms, tag_history and
+  # recipes, and creates its own MES tables idempotently at startup (db/init.sql
+  # only runs on a fresh volume). Interactive API docs at /docs.
+  mes-backend:
+    build: ./mes/backend
+    container_name: apm-cloud-mes-backend
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Bogota}
+      # Same database and credentials as the postgres service (and Node-RED).
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-apm}
+      POSTGRES_USER: ${POSTGRES_USER:-apm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apm}
+      # JWT signing secret. Empty = a random one is generated at startup (with a
+      # warning) and tokens are invalidated on every restart. Set it in .env.
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-}
+      # Initial admin, created only if no user with this email exists. Empty
+      # ADMIN_PASSWORD = a random password is printed once in
+      # `docker compose logs mes-backend`.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@hacienda.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      # Browser origins allowed to call the API directly (needed only when the
+      # frontend is built with a non-empty VITE_API_URL).
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      # Optional and read-only; the MVP does not connect to MQTT nor publish.
+      MQTT_URL: ${MQTT_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # localhost only by default; set MES_BIND_ADDR in .env to change it.
+      - "${MES_BIND_ADDR:-127.0.0.1}:8000:8000"
+    healthcheck:
+      # python:3.12-slim has no curl; /api/health returns 503 if the DB is down.
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # MES/ERP frontend (React SPA built with Vite, served by nginx on 8080).
+  # nginx proxies /api, /docs and /openapi.json to mes-backend:8000, so the
+  # default empty VITE_API_URL makes the browser call the API on the same
+  # origin. VITE_* values are baked into the bundle at build time: after
+  # changing them run `docker compose up -d --build mes-frontend`.
+  mes-frontend:
+    build:
+      context: ./mes/frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_SCADA_URL: ${VITE_SCADA_URL:-http://localhost:1880}
+    container_name: apm-cloud-mes-frontend
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Bogota}
+    depends_on:
+      mes-backend:
+        condition: service_healthy
+    ports:
+      # localhost only by default; set MES_BIND_ADDR in .env to change it.
+      - "${MES_BIND_ADDR:-127.0.0.1}:8080:8080"
+    healthcheck:
+      # busybox wget (nginx:alpine); /healthz does not depend on the backend.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   postgres-data:
