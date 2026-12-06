@@ -20,8 +20,15 @@ node-red-data/context/
 node-red-data/lib/
 node-red-data/.sessions.json
 node-red-data/*.backup
+node-red-data/*.phase*backup
 node-red-data/flows.json.bak*
 node-red-data/*.log
+
+# ---------------------------------------------------------------------------
+# Simulator (dev-only) runtime
+# ---------------------------------------------------------------------------
+simulator-data/
+compose.dev.yaml
 
 # ---------------------------------------------------------------------------
 # OS / editor metadata

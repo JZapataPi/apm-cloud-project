@@ -35,6 +35,38 @@ services:
       # Credential-encryption secret, sourced from .env (never committed).
       # settings.js reads this to encrypt/decrypt node-red-data/flows_cred.json.
       NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET:-}
+      # PostgreSQL credentials used by the flow (via functionGlobalContext `pg`).
+      PG_USER: ${POSTGRES_USER:-apm}
+      PG_PASSWORD: ${POSTGRES_PASSWORD:-apm}
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
       # Persist Node-RED user data (flows, settings, credentials, context).
       - ./node-red-data:/data
+
+  # Shared PostgreSQL database (used by the SCADA now and by the MES/ERP later).
+  # The same database is reachable from Node-RED (this file) and, in stage 2,
+  # from the FastAPI backend.
+  postgres:
+    image: postgres:16-alpine
+    container_name: apm-cloud-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-apm}
+      POSTGRES_USER: ${POSTGRES_USER:-apm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apm}
+    ports:
+      # localhost only; in the cloud rely on the private network instead.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apm} -d ${POSTGRES_DB:-apm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:

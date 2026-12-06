@@ -15,14 +15,21 @@ The guiding idea:
 ```text
 apm-cloud-project/
 ├── README.md               # this file
-├── compose.yaml            # Node-RED service definition
+├── compose.yaml            # Node-RED service + shared PostgreSQL
+├── compose.dev.yaml        # dev-only overlay: virtual line simulator
 ├── .gitignore              # keeps secrets and runtime data out of Git
 ├── .env.example            # environment template (placeholders only)
-└── node-red-data/          # bind-mounted to the container's /data
-    ├── settings.js         # Node-RED runtime settings (tracked)
-    ├── flows.json          # your flow definition (tracked — your work)
-    ├── package.json        # palette/node dependencies (tracked)
-    └── package-lock.json   # exact versions of those dependencies (tracked)
+├── db/
+│   └── init.sql            # shared DB schema + recipe seed (first boot)
+├── node-red-data/          # bind-mounted to the SCADA container's /data
+│   ├── settings.js         # Node-RED runtime settings (tracked)
+│   ├── flows.json          # your flow definition (tracked — your work)
+│   ├── package.json        # palette/node dependencies (tracked)
+│   └── package-lock.json   # exact versions of those dependencies (tracked)
+└── simulator-data/         # bind-mounted to the SIMULATOR container's /data (dev only)
+    ├── settings.js
+    ├── flows.json          # virtual line simulator + control panel
+    └── package.json
 ```
 
 Files under `node-red-data/` that Node-RED generates at runtime
@@ -93,6 +100,42 @@ When you run `git status`, you should see `flows.json` (and
 `package.json`/`package-lock.json` if you added palette nodes). You should
 **never** see `.env`, `flows_cred.json`, `.config.*.json` or `node_modules/`.
 If you do, the `.gitignore` is not doing its job — fix it before committing.
+
+---
+
+## SCADA dashboard features
+
+The SCADA flow (`node-red-data/flows.json`) runs a per‑second "Engine" function that
+reads all existing MQTT signals from context and drives the whole dashboard. Tabs:
+
+- **Resumen** – overall line state, comm‑health (NX / RobotStudio), OEE gauges
+  (Disponibilidad / Rendimiento / Calidad / OEE) and an alarm summary strip.
+  All values are **real/derived** from the signals (OEE Performance uses a
+  *twin‑calibrated* reference rate; Quality is a proxy until a reject signal exists).
+- **NX MCD** – bag & cup machines: state, produced/packaged counts, smoothed
+  rates, target progress bars (with `producido / meta` label), Start/Stop and metas.
+- **RobotStudio** – robot state, cycles and cycle rate, Start/Stop.
+- **Recetas** – pick a recipe and *Aplicar*: it sets the active recipe/route,
+  publishes the target to the existing `scada/meta_bolsas|meta_vasos` topic,
+  interlecks the other route, and opens a new tracked batch. The 3 recipes
+  (YB‑200 bags, YV‑150 & YV‑300 cups) carry a **twin reference rate** so OEE is
+  meaningful even though NX cannot reach the real nominal speeds.
+- **Alarmas** – active alarms table + summary + acknowledge; history from DB.
+  Rules (from the existing signals only): comm loss (NX/Robot), bag/cup jam
+  (machine−conveyor accumulation), machine‑on‑no‑production, robot fault,
+  low rate vs reference, low OEE.
+- **Tendencias** – live charts of production rate and OEE components.
+- **Histórico** – batch history and OEE samples read from PostgreSQL.
+- **Lote** – current batch card (recipe, status, produced/target, elapsed, ETA).
+
+### Shared database (PostgreSQL)
+
+`compose.yaml` runs a **PostgreSQL** service (`postgres:16-alpine`) used now by the
+SCADA and, in stage 2, by the MES/ERP (same database, relational + time‑series).
+`db/init.sql` creates the schema on first boot (`tag_history`, `oee_samples`,
+`batches`, `alarms`, `recipes`). Node‑RED writes history every 5 s via the `pg`
+module exposed in `settings.js` (`functionGlobalContext`). Credentials come from
+`POSTGRES_*` in `.env` (see `.env.example`).
 
 ---
 
