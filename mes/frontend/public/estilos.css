@@ -112,6 +112,23 @@ input.mini { width: 88px; }
 .pareto-barra { background: var(--linea-suave); border-radius: 4px; height: 12px; overflow: hidden; }
 .pareto-barra i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--azul), var(--celeste)); }
 
+/* ---------------------------------------------------------------- planta en vivo */
+.grafica { width: 100%; height: auto; max-height: 220px; display: block; }
+.grafica polyline { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.g-eje { stroke: var(--linea-suave); stroke-width: 1; }
+.g-eje.meta { stroke: var(--alerta); stroke-dasharray: 4 4; }
+.g-txt { font-size: 10px; fill: var(--suave); }
+polyline.g-oee { stroke: var(--azul); stroke-width: 3; }
+polyline.g-d { stroke: var(--celeste); }
+polyline.g-r { stroke: #7a9e3a; }
+polyline.g-c { stroke: #7a4fb5; }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--suave); margin: 6px 0 0; }
+.leyenda i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
+.leyenda i.g-oee { background: var(--azul); } .leyenda i.g-d { background: var(--celeste); }
+.leyenda i.g-r { background: #7a9e3a; } .leyenda i.g-c { background: #7a4fb5; }
+.leyenda i.g-meta { background: var(--alerta); }
+code { font-size: 12px; background: var(--linea-suave); padding: 1px 5px; border-radius: 4px; }
+
 /* ---------------------------------------------------------------- inicio de sesión */
 body.sin-sesion main { max-width: none; width: 100%; margin: 0; padding: 32px 0; display: grid; place-items: center; min-height: 100vh;
   background: radial-gradient(1200px 600px at 10% 0%, #0d5878 0%, var(--azul-oscuro) 55%, #061f2b 100%); }

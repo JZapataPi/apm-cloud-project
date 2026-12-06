@@ -690,13 +690,77 @@ async function vReportes(params = "") {
   });
 }
 
+// ------------------------------------------------------------ planta en vivo (datos del SCADA)
+
+const SEVERIDAD = { critical: ["Crítica", "retenido"], high: ["Alta", "retenido"], medium: ["Media", "envasado"], low: ["Baja", "aprobada"] };
+const sev = (s) => { const [t, c] = SEVERIDAD[s] || [s, ""]; return `<span class="estado ${c}">${esc(t)}</span>`; };
+const RUTA = { bags: "Bolsas (EMP-401)", cups: "Vasos (LL-402)" };
+const ESTADO_LOTE = { RUNNING: ["En proceso", "en_proceso"], DONE: ["Meta cumplida", "liberado"], CLOSED: ["Cerrado", "cerrado"] };
+const estadoLote = (s) => { const [t, c] = ESTADO_LOTE[s] || [s, ""]; return `<span class="estado ${c}">${esc(t)}</span>`; };
+
+// Gráfica de línea mínima en SVG (sin librerías): OEE del lote del SCADA.
+function grafica(serie) {
+  if (serie.length < 2) return `<p class="vacio">Todavía no hay suficientes muestras de OEE (el SCADA guarda una cada 30 s).</p>`;
+  const W = 640, H = 170, P = 26;
+  const t0 = new Date(serie[0].ts).getTime(), t1 = new Date(serie[serie.length - 1].ts).getTime();
+  const x = (ts) => P + ((new Date(ts).getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * P);
+  const y = (v) => H - P - (Math.min(Math.max(v, 0), 100) / 100) * (H - 2 * P);
+  const linea = (k) => serie.map((m) => `${x(m.ts).toFixed(1)},${y(m[k]).toFixed(1)}`).join(" ");
+  const ejes = [0, 50, 82, 100].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="g-eje${v === 82 ? " meta" : ""}"/><text x="2" y="${y(v) + 4}" class="g-txt">${v}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="grafica" role="img" aria-label="OEE del lote en el tiempo">${ejes}
+    <polyline points="${linea("availability")}" class="g-d"/><polyline points="${linea("performance")}" class="g-r"/>
+    <polyline points="${linea("quality")}" class="g-c"/><polyline points="${linea("oee")}" class="g-oee"/></svg>
+    <p class="leyenda"><i class="g-oee"></i>OEE <i class="g-d"></i>Disponibilidad <i class="g-r"></i>Rendimiento <i class="g-c"></i>Calidad <i class="g-meta"></i>Meta 82 %</p>`;
+}
+
+async function vPlanta() {
+  const d = await api("/scada/resumen");
+  if (!d.disponible) {
+    vista.innerHTML = `<h1>Planta en vivo</h1><div class="panel"><p class="vacio">${esc(d.motivo)}</p>
+      <p class="nota">En Docker el MES comparte el PostgreSQL del SCADA y esta pantalla muestra sus lotes, OEE, alarmas y señales.</p></div>`;
+    return;
+  }
+  const l = d.lote, o = d.oee;
+  const avance = l && l.target_units ? l.units_produced / l.target_units : null;
+  vista.innerHTML = `
+    <h1>Planta en vivo <span class="estado ${d.en_linea ? "liberado" : "retenido"}">${d.en_linea ? "Gemelo en línea" : "Sin datos recientes"}</span></h1>
+    <p class="sub">Datos que el SCADA (Node-RED) guarda en la base compartida. Último dato: ${fechaHora(d.ultimo_dato)} · se actualiza cada 5 s.</p>
+    <div class="rejilla">
+      <div class="kpi"><div class="t">Lote del SCADA</div><div class="v">${l ? esc(l.recipe || "—") : "—"}</div><div class="n">${l ? `${esc(l.id)} · ${RUTA[l.route] || esc(l.route)}` : "sin lotes"}</div></div>
+      <div class="kpi"><div class="t">Avance</div><div class="v">${pct(avance)}</div><div class="n">${l ? `${num(l.units_produced)} de ${num(l.target_units)} · ${num(l.units_packaged)} al final de la banda` : ""}</div></div>
+      <div class="kpi"><div class="t">OEE</div><div class="v">${o ? `${num(o.oee, 1)} %` : "—"}</div><div class="n">${o ? `D ${num(o.availability, 1)} · R ${num(o.performance, 1)} · C ${num(o.quality, 1)}` : "sin muestras"}</div></div>
+      <div class="kpi"><div class="t">Ritmo</div><div class="v">${o ? num(o.rate_u_min, 1) : "—"}</div><div class="n">unidades por minuto</div></div>
+      <div class="kpi"><div class="t">Alarmas activas</div><div class="v">${num(d.alarmas_activas.length)}</div><div class="n">${d.alarmas_activas.filter((a) => !a.acked_at).length} sin reconocer</div></div>
+    </div>
+    <section class="panel"><h2>OEE del lote ${l ? esc(l.id) : ""} ${l ? estadoLote(l.status) : ""}</h2>${grafica(d.oee_serie)}</section>
+    <div class="dos">
+      <section class="panel"><h2>Alarmas activas</h2>${tabla([
+        { t: "Desde", f: (a) => fechaHora(a.ts) }, { t: "Prioridad", f: (a) => sev(a.severity) },
+        { t: "Alarma", f: (a) => esc(a.message) }, { t: "Reconocida", f: (a) => (a.acked_at ? "sí" : `<b class="no">no</b>`) }], d.alarmas_activas)}</section>
+      <section class="panel"><h2>Señales del gemelo</h2>${tabla([
+        { t: "Señal", f: (s) => esc(s.nombre) }, { t: "Tag", f: (s) => `<code>${esc(s.tag)}</code>` },
+        { t: "Valor", num: 1, f: (s) => num(s.value) }, { t: "Hora", f: (s) => fechaHora(s.ts) }], d.senales)}</section>
+    </div>
+    <div class="dos">
+      <section class="panel"><h2>Lotes registrados por el SCADA</h2>${tabla([
+        { t: "Lote", f: (b) => esc(b.id) }, { t: "Receta", f: (b) => esc(b.recipe || "—") }, { t: "Estado", f: (b) => estadoLote(b.status) },
+        { t: "Meta", num: 1, f: (b) => num(b.target_units) }, { t: "Producidas", num: 1, f: (b) => num(b.units_produced) },
+        { t: "Inicio", f: (b) => fechaHora(b.started_at) }], d.lotes)}</section>
+      <section class="panel"><h2>Historial de alarmas</h2>${tabla([
+        { t: "Hora", f: (a) => fechaHora(a.ts) }, { t: "Prioridad", f: (a) => sev(a.severity) }, { t: "Alarma", f: (a) => esc(a.message) },
+        { t: "Normalizada", f: (a) => (a.cleared_at ? fechaHora(a.cleared_at) : `<b class="no">activa</b>`) }], d.alarmas_recientes)}</section>
+    </div>`;
+  clearTimeout(vPlanta.t);
+  vPlanta.t = setTimeout(() => { if (location.hash === "#/planta") vPlanta().catch(() => {}); }, 5000);
+}
+
 // ------------------------------------------------------------ enrutador
 
 const RUTAS = [
   [/^#\/tablero$/, vTablero], [/^#\/ordenes$/, vOrdenes], [/^#\/lote\/(.+)$/, vLote],
   [/^#\/recetas$/, vRecetas], [/^#\/receta\/(\d+)$/, vReceta], [/^#\/inventario$/, vInventario],
   [/^#\/pedidos$/, vPedidos], [/^#\/instrumentos$/, vInstrumentos], [/^#\/auditoria$/, vAuditoria],
-  [/^#\/plan$/, vPlan], [/^#\/leche$/, vLeche], [/^#\/compras$/, vCompras], [/^#\/reportes$/, vReportes],
+  [/^#\/planta$/, vPlanta], [/^#\/plan$/, vPlan], [/^#\/leche$/, vLeche], [/^#\/compras$/, vCompras], [/^#\/reportes$/, vReportes],
 ];
 
 async function enrutar() {
@@ -712,7 +776,7 @@ async function enrutar() {
   document.body.classList.remove("sin-sesion");
   $("#quien").textContent = `${usuario.nombre} · ${usuario.rol_nombre}`;
   document.querySelectorAll("#menu a").forEach((a) => {
-    a.classList.toggle("activo", hash.startsWith(a.getAttribute("href")));
+    a.classList.toggle("activo", hash === a.getAttribute("href") || hash.startsWith(a.getAttribute("href") + "/"));
     a.hidden = a.dataset.permiso ? !puede(a.dataset.permiso) : false;
   });
   for (const [re, fn] of RUTAS) {

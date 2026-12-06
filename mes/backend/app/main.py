@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import planta, rutas, rutas_erp, semilla
+from . import planta, rutas, rutas_erp, scada, semilla
 from .config import get_settings
 from .db import Base, SessionLocal, engine
 from .servicios import ErrorNegocio
@@ -38,6 +38,7 @@ app.add_middleware(SessionMiddleware, secret_key=cfg.secret_key, session_cookie=
                    max_age=12 * 3600, same_site="strict", https_only=cfg.cookie_segura)
 app.include_router(rutas.router)
 app.include_router(rutas_erp.router)
+app.include_router(scada.router)
 app.include_router(planta.router)
 
 

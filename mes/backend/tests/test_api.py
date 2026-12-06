@@ -73,3 +73,9 @@ def test_api_de_planta_exige_clave(cliente):
     r = cliente.post("/api/planta/eventos", headers=PLANTA, json={"tipo": "conteo_llenadas", "datos": {"valor": 5},
                                                                   "mensaje_id": "x1"})
     assert r.json() == {"registrado": False, "duplicado": True}
+
+
+def test_planta_en_vivo_sin_tablas_del_scada(cliente):
+    entrar(cliente, "jefe")
+    r = cliente.get("/api/scada/resumen").json()
+    assert r["disponible"] is False and "SCADA" in r["motivo"]
