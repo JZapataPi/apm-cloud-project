@@ -74,9 +74,20 @@ function enlazarFilas(raiz, filas, alClic) {
 
 // ------------------------------------------------------------ vistas
 
+let modo = { acceso_libre: false, usuarios: [] };
+
 async function vLogin() {
   $("#barra").hidden = true;
   document.body.classList.add("sin-sesion");
+  modo = await api("/auth/modo").catch(() => modo);
+  const entrar = async (u, clave = "") => {
+    try {
+      usuario = await api("/auth/login", { method: "POST", body: { usuario: u, clave } });
+      location.hash = "#/tablero";
+    } catch (err) {
+      aviso(err.message, true);
+    }
+  };
   vista.innerHTML = `
     <div class="login">
       <div class="marca-login">
@@ -91,23 +102,26 @@ async function vLogin() {
           <li>Inventario FEFO, compras y despacho</li>
         </ul>
       </div>
+      ${modo.acceso_libre ? `
+      <div class="perfiles">
+        <h2>¿Con qué rol entras?</h2>
+        <p class="nota">Modo demostración: cada rol ve y puede hacer lo que le corresponde en la planta.</p>
+        ${modo.usuarios.map((u) => `<button type="button" class="sec perfil" data-usuario="${esc(u.usuario)}">
+          <b>${esc(u.rol_nombre)}</b><span>${esc(u.nombre)}</span></button>`).join("")}
+      </div>` : `
       <form id="f">
         <h2>Iniciar sesión</h2>
         <label>Usuario <input name="usuario" autocomplete="username" required autofocus></label>
         <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>
         <button>Entrar</button>
         <p class="nota">Usuarios de demostración: jefe, calidad, operador, compras, gerencia y admin.</p>
-      </form>
+      </form>`}
     </div>`;
-  $("#f").addEventListener("submit", async (e) => {
+  vista.querySelectorAll("[data-usuario]").forEach((b) => b.addEventListener("click", () => entrar(b.dataset.usuario)));
+  $("#f")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    try {
-      usuario = await api("/auth/login", { method: "POST", body: { usuario: f.get("usuario"), clave: f.get("clave") } });
-      location.hash = "#/tablero";
-    } catch (err) {
-      aviso(err.message, true);
-    }
+    entrar(f.get("usuario"), f.get("clave"));
   });
 }
 
@@ -408,7 +422,9 @@ async function vReceta(id) {
     </div>
     ${r.aprobada_por ? `<p class="nota">Aprobada por ${esc(r.aprobada_por)} el ${fechaHora(r.fecha_aprobacion)}</p>` : ""}
     <div id="firma" class="panel" hidden><h2>Firma electrónica</h2>
-      <form id="ff" class="fila"><label>Contraseña de ${esc(usuario.usuario)} <input type="password" name="clave" autocomplete="current-password" required></label>
+      <form id="ff" class="fila">${modo.acceso_libre
+        ? `<p class="nota">Aprueba ${esc(usuario.nombre)} (${esc(usuario.rol_nombre)}). En modo demostración la firma es esta confirmación.</p>`
+        : `<label>Contraseña de ${esc(usuario.usuario)} <input type="password" name="clave" autocomplete="current-password" required></label>`}
       <button>Firmar y aprobar</button></form></div>
     <div class="dos">
       <section class="panel"><h2>Fórmula</h2>${tabla([
@@ -428,7 +444,7 @@ async function vReceta(id) {
     aprobar: "Receta aprobada", liberar: "Receta liberada; la versión anterior quedó obsoleta" };
   vista.querySelectorAll("[data-receta]").forEach((b) => b.addEventListener("click", () => {
     const accion = b.dataset.receta;
-    if (accion === "aprobar") { $("#firma").hidden = false; $("#ff [name=clave]").focus(); return; }
+    if (accion === "aprobar") { $("#firma").hidden = false; $("#ff [name=clave]")?.focus(); return; }
     let motivo = "";
     if (accion === "devolver") { motivo = prompt("Observaciones para quien elaboró la receta:"); if (!motivo) return; }
     hacer(() => api(`/recetas/${id}/${accion}`, { method: "POST", body: { motivo } }), MENSAJES[accion]);
@@ -767,7 +783,7 @@ async function enrutar() {
   const hash = location.hash || "#/tablero";
   if (hash === "#/login") return vLogin();
   try {
-    if (!usuario) usuario = await api("/auth/yo");
+    if (!usuario) { usuario = await api("/auth/yo"); modo = await api("/auth/modo").catch(() => modo); }
     if (!catalogos) catalogos = await api("/catalogos");
   } catch {
     return vLogin();

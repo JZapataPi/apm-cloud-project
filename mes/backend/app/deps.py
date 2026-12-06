@@ -26,7 +26,7 @@ def requiere(permiso: str):
 
 
 def clave_planta(x_api_key: str = Header(default="")) -> None:
-    """Autentica a Node-RED en la API de planta."""
+    """Autentica a Node-RED en la API de planta, solo si se configuró MES_API_KEY."""
     clave = get_settings().api_key
-    if not clave or x_api_key != clave:
+    if clave and x_api_key != clave:
         raise HTTPException(status_code=401, detail="Clave de API inválida")

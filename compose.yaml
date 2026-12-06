@@ -38,8 +38,9 @@ services:
       # PostgreSQL credentials used by the flow (via functionGlobalContext `pg`).
       PG_USER: ${POSTGRES_USER:-apm}
       PG_PASSWORD: ${POSTGRES_PASSWORD:-apm}
-      # Key for the MES/ERP plant API. The "Puente MES" tab sends the PLC data to
-      # http://mes-api:8000/api/planta with it; empty = bridge off (SCADA only).
+      # Optional key for the MES plant API. The "Puente MES" tab sends the PLC data
+      # to http://mes-api:8000/api/planta over the private Docker network; with this
+      # empty no key is used.
       MES_API_KEY: ${MES_API_KEY:-}
     depends_on:
       postgres:
@@ -96,6 +97,9 @@ services:
       MES_DEMO_PASSWORD: ${MES_DEMO_PASSWORD:-demo2026}
       MES_SEED_DEMO: ${MES_SEED_DEMO:-true}
       MES_COOKIE_SEGURA: ${MES_COOKIE_SEGURA:-false}
+      # Demo: enter by choosing the user, no passwords; quality signature is a
+      # confirmation. Access is restricted in the cloud (security group / IPs).
+      MES_ACCESO_LIBRE: ${MES_ACCESO_LIBRE:-true}
     # No published port: the frontend (nginx) and Node-RED reach it by name.
 
   mes-web:

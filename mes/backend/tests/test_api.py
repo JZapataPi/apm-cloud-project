@@ -75,6 +75,18 @@ def test_api_de_planta_exige_clave(cliente):
     assert r.json() == {"registrado": False, "duplicado": True}
 
 
+def test_acceso_libre_y_api_de_planta_sin_clave(cliente, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "acceso_libre", True)
+    monkeypatch.setattr(get_settings(), "api_key", "")
+    modo = cliente.get("/api/auth/modo").json()
+    assert modo["acceso_libre"] and {u["usuario"] for u in modo["usuarios"]} >= {"admin", "jefe", "calidad"}
+    assert cliente.post("/api/auth/login", json={"usuario": "calidad"}).status_code == 200
+    assert cliente.get("/api/auth/yo").json()["usuario"] == "calidad"
+    assert cliente.post("/api/auth/login", json={"usuario": "nadie"}).status_code == 401
+    assert cliente.get("/api/planta/orden-activa").status_code == 200  # sin X-API-Key
+
+
 def test_planta_en_vivo_sin_tablas_del_scada(cliente):
     entrar(cliente, "jefe")
     r = cliente.get("/api/scada/resumen").json()

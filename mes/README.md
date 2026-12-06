@@ -72,6 +72,16 @@ Navegador ──HTTPS──> proxy de la ECS ──> mes-web (nginx) ──/api/
 - **Usuarios y roles**: admin, gerencia, jefe de producción, calidad, operador, compras.
   Cada cambio importante queda en la auditoría (quién, cuándo, antes, después, motivo).
 
+### Modo demostración (por defecto)
+
+- **Acceso libre** (`MES_ACCESO_LIBRE=true`): en la pantalla de inicio se elige el rol
+  (administrador, gerencia, jefe de producción, calidad, operador, compras) sin contraseña. Los
+  permisos de cada rol siguen aplicando; la firma de calidad es una confirmación. Con `false`
+  se vuelve al inicio de sesión con contraseña.
+- **Sin llaves entre contenedores**: con `MES_API_KEY` vacía, Node-RED llama la API de planta
+  sin clave por la red privada de Docker. La seguridad se pone en la nube: grupo de seguridad
+  con solo los puertos necesarios y acceso restringido por IP.
+
 ## Correr en local sin Docker
 
 Sirve para desarrollar el backend y el frontend. Usa SQLite.

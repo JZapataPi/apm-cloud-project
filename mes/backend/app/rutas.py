@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from . import serializar as ser
 from . import servicios as s
+from .config import get_settings
 from .db import get_db
 from .deps import requiere, usuario_actual
 from .models import (
@@ -52,13 +53,23 @@ def _orden(db: Session, codigo: str) -> OrdenProduccion:
 
 class Credenciales(BaseModel):
     usuario: str
-    clave: str
+    clave: str = ""  # no se usa con acceso libre (demostración)
+
+
+@router.get("/auth/modo", tags=["Sesión"])
+def modo(db: Session = Depends(get_db)):
+    """Cómo se entra: con acceso libre (demostración) la pantalla de inicio lista los usuarios."""
+    libre = get_settings().acceso_libre
+    usuarios = [{"usuario": u.usuario, "nombre": u.nombre, "rol_nombre": ROLES.get(u.rol, u.rol)}
+                for u in db.scalars(select(Usuario).where(Usuario.activo).order_by(Usuario.id))] if libre else []
+    return {"acceso_libre": libre, "usuarios": usuarios}
 
 
 @router.post("/auth/login", tags=["Sesión"])
 def login(c: Credenciales, request: Request, db: Session = Depends(get_db)):
     u = db.scalar(select(Usuario).where(Usuario.usuario == c.usuario.strip().lower()))
-    if u is None or not u.activo or not verificar_clave(c.clave, u.hash_clave):
+    libre = get_settings().acceso_libre
+    if u is None or not u.activo or (not libre and not verificar_clave(c.clave, u.hash_clave)):
         raise HTTPException(401, "Usuario o contraseña incorrectos")
     request.session.clear()
     request.session["uid"] = u.id
@@ -198,7 +209,7 @@ def accion_receta(rid: int, accion: str, a: AccionReceta, db: Session = Depends(
         raise HTTPException(404, "Acción desconocida")
     if not puede(u.rol, PERMISO_RECETA[accion]):
         raise HTTPException(403, "Su rol no tiene permiso para esta acción")
-    if accion == "aprobar" and not verificar_clave(a.clave, u.hash_clave):
+    if accion == "aprobar" and not get_settings().acceso_libre and not verificar_clave(a.clave, u.hash_clave):
         raise HTTPException(422, "Firma electrónica inválida: la contraseña no coincide.")
     r = _obtener(db, RecetaMaestra, rid)
     s.cambiar_estado_receta(db, r, accion, u.usuario, a.motivo)

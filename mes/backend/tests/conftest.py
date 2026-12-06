@@ -9,6 +9,7 @@ import pytest
 _tmp = tempfile.mkdtemp()
 os.environ["MES_DATABASE_URL"] = f"sqlite:///{Path(_tmp) / 'pruebas.db'}"
 os.environ["MES_API_KEY"] = "clave-pruebas"
+os.environ["MES_ACCESO_LIBRE"] = "false"  # las pruebas cubren el modo con contraseñas; el libre se prueba aparte
 os.environ["MES_SEED_DEMO"] = "true"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

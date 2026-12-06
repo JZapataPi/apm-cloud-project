@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "Puente MES",
     "disabled": false,
-    "info": "Puente entre el PLC y el gemelo digital (MQTT) y la plataforma Cremia MES/ERP (HTTP dentro de la red de Docker).\n\n1. Planta -> MES: cada conteo o estado que el PLC publica en G1amp/NX-robot_Studio/plc/# se envía a POST http://mes-api:8000/api/planta/eventos.\n2. MES -> PLC: cada 10 s se consulta la orden activa; si cambia, se publica el número de receta (1, 2 o 3) y la meta de unidades para que el PLC cargue la receta.\n\nLa clave de la API se toma de la variable de entorno MES_API_KEY del contenedor de Node-RED. Usa el broker APM-Server-MQTT del flujo SCADA."
+    "info": "Puente entre el PLC y el gemelo digital (MQTT) y la plataforma Cremia MES/ERP (HTTP dentro de la red de Docker).\n\n1. Planta -> MES: cada conteo o estado que el PLC publica en G1amp/NX-robot_Studio/plc/# se envía a POST http://mes-api:8000/api/planta/eventos.\n2. MES -> PLC: cada 10 s se consulta la orden activa; si cambia, se publica el número de receta (1, 2 o 3) y la meta de unidades para que el PLC cargue la receta.\n\nLos contenedores se comunican por la red privada de Docker; la clave MES_API_KEY es opcional. Usa el broker APM-Server-MQTT del flujo SCADA."
   },
   {
     "id": "c7e1a0b2d3f40002",
@@ -42,7 +42,7 @@
     "type": "function",
     "z": "c7e1a0b2d3f40001",
     "name": "Tópico -> evento del MES",
-    "func": "// Convierte un mensaje del PLC en un evento del registro de lote del MES.\nconst mapa = {\n    count_bolsas: ['conteo_llenadas', 'bolsas'],\n    count_vasos: ['conteo_llenadas', 'vasos'],\n    count_bolsas_final_banda: ['conteo_buenas', 'bolsas'],\n    count_vasos_final_banda: ['conteo_buenas', 'vasos'],\n    contador_cajas_finales: ['empaques', ''],\n    on_maquina_bolsas: ['maquina', 'bolsas'],\n    on_envasadora: ['maquina', 'vasos']\n};\nconst clave = msg.topic.split('/').pop();\nlet tipo, datos;\nif (clave === 'fase') {\n    // Propuesto: el PLC publica el estado de fase ISA-88 que alcanza el lote (p. ej. \"pasteurizado\").\n    tipo = 'fase';\n    datos = { nombre: String(msg.payload) };\n} else if (clave === 'rechazo') {\n    // Propuesto: la controladora de peso publica {\"causa\": \"peso_bajo\", \"cantidad\": 3}.\n    tipo = 'rechazo';\n    datos = typeof msg.payload === 'object' ? msg.payload : JSON.parse(msg.payload);\n} else {\n    const m = mapa[clave];\n    if (!m) return null;\n    const envase = m[1];\n    tipo = m[0];\n    datos = tipo === 'maquina' ? { encendida: msg.payload } : { valor: msg.payload };\n    if (envase) datos.envase = envase;\n}\nmsg.url = 'http://mes-api:8000/api/planta/eventos';\nmsg.method = 'POST';\nmsg.headers = { 'X-API-Key': env.get('MES_API_KEY'), 'Content-Type': 'application/json' };\n// Identificador único: si el mensaje se reenvía, el MES no lo registra dos veces.\nmsg.payload = { tipo, datos, mensaje_id: `${clave}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}` };\nreturn msg;",
+    "func": "// Convierte un mensaje del PLC en un evento del registro de lote del MES.\nconst mapa = {\n    count_bolsas: ['conteo_llenadas', 'bolsas'],\n    count_vasos: ['conteo_llenadas', 'vasos'],\n    count_bolsas_final_banda: ['conteo_buenas', 'bolsas'],\n    count_vasos_final_banda: ['conteo_buenas', 'vasos'],\n    contador_cajas_finales: ['empaques', ''],\n    on_maquina_bolsas: ['maquina', 'bolsas'],\n    on_envasadora: ['maquina', 'vasos']\n};\nconst clave = msg.topic.split('/').pop();\nlet tipo, datos;\nif (clave === 'fase') {\n    // Propuesto: el PLC publica el estado de fase ISA-88 que alcanza el lote (p. ej. \"pasteurizado\").\n    tipo = 'fase';\n    datos = { nombre: String(msg.payload) };\n} else if (clave === 'rechazo') {\n    // Propuesto: la controladora de peso publica {\"causa\": \"peso_bajo\", \"cantidad\": 3}.\n    tipo = 'rechazo';\n    datos = typeof msg.payload === 'object' ? msg.payload : JSON.parse(msg.payload);\n} else {\n    const m = mapa[clave];\n    if (!m) return null;\n    const envase = m[1];\n    tipo = m[0];\n    datos = tipo === 'maquina' ? { encendida: msg.payload } : { valor: msg.payload };\n    if (envase) datos.envase = envase;\n}\nmsg.url = 'http://mes-api:8000/api/planta/eventos';\nmsg.method = 'POST';\nmsg.headers = { 'Content-Type': 'application/json' };\n// Clave opcional: solo se envía si se configuró MES_API_KEY.\nif (env.get('MES_API_KEY')) msg.headers['X-API-Key'] = env.get('MES_API_KEY');\n// Identificador único: si el mensaje se reenvía, el MES no lo registra dos veces.\nmsg.payload = { tipo, datos, mensaje_id: `${clave}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}` };\nreturn msg;",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
@@ -132,7 +132,7 @@
     "type": "function",
     "z": "c7e1a0b2d3f40001",
     "name": "Preparar consulta",
-    "func": "msg.url = 'http://mes-api:8000/api/planta/orden-activa';\nmsg.method = 'GET';\nmsg.headers = { 'X-API-Key': env.get('MES_API_KEY') };\nreturn msg;",
+    "func": "msg.url = 'http://mes-api:8000/api/planta/orden-activa';\nmsg.method = 'GET';\nmsg.headers = {};\nif (env.get('MES_API_KEY')) msg.headers['X-API-Key'] = env.get('MES_API_KEY');\nreturn msg;",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
