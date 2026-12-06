@@ -38,6 +38,9 @@ services:
       # PostgreSQL credentials used by the flow (via functionGlobalContext `pg`).
       PG_USER: ${POSTGRES_USER:-apm}
       PG_PASSWORD: ${POSTGRES_PASSWORD:-apm}
+      # Key for the MES/ERP plant API. The "Puente MES" tab sends the PLC data to
+      # http://mes-api:8000/api/planta with it; empty = bridge off (SCADA only).
+      MES_API_KEY: ${MES_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

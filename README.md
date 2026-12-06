@@ -139,6 +139,21 @@ module exposed in `settings.js` (`functionGlobalContext`). Credentials come from
 
 ---
 
+## MES/ERP bridge ("Puente MES" tab)
+
+A separate flow tab connects the SCADA with the Cremia MES/ERP (branch
+`mes-erp-integration`, service `mes-api`). It does not modify the SCADA nodes:
+
+1. **Plant to MES:** subscribes to `G1amp/NX-robot_Studio/plc/#` and sends each
+   counter and machine state to `POST http://mes-api:8000/api/planta/eventos`, so the
+   MES batch record, OEE and genealogy use the twin's data.
+2. **MES to PLC:** every 10 s reads `GET /api/planta/orden-activa`; when the MES starts
+   a new order it publishes the target (`scada/meta_bolsas` or `scada/meta_vasos`) and
+   the recipe (`scada/receta`).
+
+It only acts when the Node-RED container receives `MES_API_KEY` (same value as the
+MES backend). With it empty, the SCADA runs on its own and the tab does nothing.
+
 ## Stopping and starting
 
 ```bash
