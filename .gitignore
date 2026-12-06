@@ -44,6 +44,7 @@ mes/backend/.venv/
 # OS / editor metadata
 # ---------------------------------------------------------------------------
 .DS_Store
+.agents/
 Thumbs.db
 *.swp
 .idea/
