@@ -110,16 +110,8 @@
         ],
         "tabs": [
             {
-                "id": "resumen",
-                "name": "Resumen"
-            },
-            {
-                "id": "nxmcd",
-                "name": "NX MCD"
-            },
-            {
-                "id": "robotstudio",
-                "name": "RobotStudio"
+                "id": "operacion",
+                "name": "Operación"
             },
             {
                 "id": "recetas",
@@ -154,14 +146,14 @@
         "page": "5cc2965b0df80aba",
         "width": 6,
         "height": 1,
-        "order": 4,
+        "order": 5,
         "showTitle": true,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "nxmcd"
+        "tab": "operacion"
     },
     {
         "id": "f1a74475f7e5e56a",
@@ -170,14 +162,14 @@
         "page": "5cc2965b0df80aba",
         "width": 6,
         "height": 1,
-        "order": 3,
+        "order": 4,
         "showTitle": true,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "nxmcd"
+        "tab": "operacion"
     },
     {
         "id": "278e87ae59992c6e",
@@ -186,14 +178,14 @@
         "page": "5cc2965b0df80aba",
         "width": 12,
         "height": 1,
-        "order": 2,
+        "order": 3,
         "showTitle": true,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "resumen"
+        "tab": "operacion"
     },
     {
         "id": "a3fa1e51b4d25844",
@@ -202,14 +194,14 @@
         "page": "5cc2965b0df80aba",
         "width": 6,
         "height": 1,
-        "order": 6,
+        "order": 8,
         "showTitle": true,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "robotstudio"
+        "tab": "operacion"
     },
     {
         "id": "f4de96f22c725baa",
@@ -218,14 +210,14 @@
         "page": "5cc2965b0df80aba",
         "width": 6,
         "height": 1,
-        "order": 5,
+        "order": 7,
         "showTitle": true,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "robotstudio"
+        "tab": "operacion"
     },
     {
         "id": "cabecera00000001",
@@ -241,12 +233,92 @@
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "resumen"
+        "tab": "operacion"
     },
     {
         "id": "cajasgroup000001",
         "type": "ui-group",
         "name": "Cajas Completadas",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "operacion"
+    },
+    {
+        "id": "grp_estado_000001",
+        "type": "ui-group",
+        "name": "Estado de Línea y Comunicaciones",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "operacion"
+    },
+    {
+        "id": "grp_recipe_sel001",
+        "type": "ui-group",
+        "name": "Selección de Receta",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "recetas"
+    },
+    {
+        "id": "grp_recipe_act001",
+        "type": "ui-group",
+        "name": "Receta Activa",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "recetas"
+    },
+    {
+        "id": "grp_alarm_sum0001",
+        "type": "ui-group",
+        "name": "Resumen de Alarmas",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_alarm_hist001",
+        "type": "ui-group",
+        "name": "Historial de Alarmas",
         "page": "5cc2965b0df80aba",
         "width": 12,
         "height": 1,
@@ -257,7 +329,167 @@
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
-        "tab": "nxmcd"
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_trend_rate001",
+        "type": "ui-group",
+        "name": "Tendencias · Producción",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "tendencias"
+    },
+    {
+        "id": "grp_trend_oee0001",
+        "type": "ui-group",
+        "name": "Tendencias · OEE",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "tendencias"
+    },
+    {
+        "id": "grp_hist_batch001",
+        "type": "ui-group",
+        "name": "Historial de Lotes",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "historico"
+    },
+    {
+        "id": "grp_hist_oee00001",
+        "type": "ui-group",
+        "name": "Muestras de OEE",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "historico"
+    },
+    {
+        "id": "grp_batch_cur0001",
+        "type": "ui-group",
+        "name": "Lote Actual",
+        "page": "5cc2965b0df80aba",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "lote"
+    },
+    {
+        "id": "grp_alarm_comm01",
+        "type": "ui-group",
+        "name": "Alarmas · Comunicaciones",
+        "page": "5cc2965b0df80aba",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_alarm_bags01",
+        "type": "ui-group",
+        "name": "Alarmas · Bolsas",
+        "page": "5cc2965b0df80aba",
+        "width": 6,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_alarm_cups01",
+        "type": "ui-group",
+        "name": "Alarmas · Vasos",
+        "page": "5cc2965b0df80aba",
+        "width": 6,
+        "height": 1,
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_alarm_robot1",
+        "type": "ui-group",
+        "name": "Alarmas · Robot",
+        "page": "5cc2965b0df80aba",
+        "width": 6,
+        "height": 1,
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
+    },
+    {
+        "id": "grp_alarm_perf01",
+        "type": "ui-group",
+        "name": "Alarmas · Rendimiento",
+        "page": "5cc2965b0df80aba",
+        "width": 6,
+        "height": 1,
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": "alarmas"
     },
     {
         "id": "410434aa2cf66e3a",
@@ -480,24 +712,6 @@
         "wires": []
     },
     {
-        "id": "a9fc0cd504060f83",
-        "type": "mqtt out",
-        "z": "2602aba9d3968a1a",
-        "name": "Meta Bolsas",
-        "topic": "G1amp/NX-robot_Studio/scada/meta_bolsas",
-        "qos": "0",
-        "retain": "",
-        "respTopic": "",
-        "contentType": "",
-        "userProps": "",
-        "correl": "",
-        "expiry": "",
-        "broker": "9862802cb245b250",
-        "x": 1370,
-        "y": 460,
-        "wires": []
-    },
-    {
         "id": "5905c52b6c0df314",
         "type": "mqtt out",
         "z": "2602aba9d3968a1a",
@@ -531,24 +745,6 @@
         "broker": "9862802cb245b250",
         "x": 1400,
         "y": 820,
-        "wires": []
-    },
-    {
-        "id": "5b060cb6de8115a5",
-        "type": "mqtt out",
-        "z": "2602aba9d3968a1a",
-        "name": "Meta Vasos",
-        "topic": "G1amp/NX-robot_Studio/scada/meta_vasos",
-        "qos": "0",
-        "retain": "",
-        "respTopic": "",
-        "contentType": "",
-        "userProps": "",
-        "correl": "",
-        "expiry": "",
-        "broker": "9862802cb245b250",
-        "x": 1370,
-        "y": 880,
         "wires": []
     },
     {
@@ -618,7 +814,7 @@
         "group": "f1a74475f7e5e56a",
         "name": "Inicio Máquina Bolsas",
         "label": "Inicio Máquina Bolsas",
-        "order": 5,
+        "order": 4,
         "width": 3,
         "height": 1,
         "emulateClick": false,
@@ -682,7 +878,7 @@
         "group": "f1a74475f7e5e56a",
         "name": "Apagado Máquina Bolsas",
         "label": "Apagado Máquina Bolsas",
-        "order": 6,
+        "order": 5,
         "width": 3,
         "height": 1,
         "emulateClick": false,
@@ -740,81 +936,13 @@
         ]
     },
     {
-        "id": "8f48fa0d519697a4",
-        "type": "ui-form",
-        "z": "2602aba9d3968a1a",
-        "name": "Meta Bolsas",
-        "group": "f1a74475f7e5e56a",
-        "label": "Meta de Bolsas",
-        "order": 4,
-        "width": "6",
-        "height": "4",
-        "options": [
-            {
-                "label": "",
-                "key": "MetaBolsas",
-                "type": "number",
-                "required": true,
-                "rows": null
-            }
-        ],
-        "formValue": {
-            "MetaBolsas": ""
-        },
-        "payload": "",
-        "submit": "Confirmar",
-        "cancel": "Limpiar",
-        "resetOnSubmit": true,
-        "topic": "topic",
-        "topicType": "msg",
-        "splitLayout": "",
-        "className": "",
-        "passthru": false,
-        "dropdownOptions": [],
-        "x": 1010,
-        "y": 460,
-        "wires": [
-            [
-                "633719b11fe77dde"
-            ]
-        ]
-    },
-    {
-        "id": "633719b11fe77dde",
-        "type": "change",
-        "z": "2602aba9d3968a1a",
-        "name": "",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.MetaBolsas",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
-        "x": 1180,
-        "y": 460,
-        "wires": [
-            [
-                "a9fc0cd504060f83",
-                "store_meta_bags1"
-            ]
-        ]
-    },
-    {
         "id": "66801b324e8fc46b",
         "type": "ui-button",
         "z": "2602aba9d3968a1a",
         "group": "dee20ceb489a3a7a",
         "name": "Inicio Máquina Vasos",
         "label": "Inicio Máquina Vasos",
-        "order": 5,
+        "order": 4,
         "width": 3,
         "height": 1,
         "emulateClick": false,
@@ -878,7 +1006,7 @@
         "group": "dee20ceb489a3a7a",
         "name": "Apagado Máquina Vasos",
         "label": "Apagado Máquina Vasos",
-        "order": 6,
+        "order": 5,
         "width": 3,
         "height": 1,
         "emulateClick": false,
@@ -932,74 +1060,6 @@
         "wires": [
             [
                 "d395c854c3a32a37"
-            ]
-        ]
-    },
-    {
-        "id": "951fe2e39439c9b1",
-        "type": "ui-form",
-        "z": "2602aba9d3968a1a",
-        "name": "Meta Vasos",
-        "group": "dee20ceb489a3a7a",
-        "label": "Meta de Vasos",
-        "order": 4,
-        "width": "6",
-        "height": "4",
-        "options": [
-            {
-                "label": "",
-                "key": "MetaVasos",
-                "type": "number",
-                "required": true,
-                "rows": null
-            }
-        ],
-        "formValue": {
-            "MetaVasos": ""
-        },
-        "payload": "",
-        "submit": "Confirmar",
-        "cancel": "Limpiar",
-        "resetOnSubmit": true,
-        "topic": "topic",
-        "topicType": "msg",
-        "splitLayout": "",
-        "className": "",
-        "passthru": false,
-        "dropdownOptions": [],
-        "x": 1010,
-        "y": 880,
-        "wires": [
-            [
-                "b3c637e8f5b7e673"
-            ]
-        ]
-    },
-    {
-        "id": "b3c637e8f5b7e673",
-        "type": "change",
-        "z": "2602aba9d3968a1a",
-        "name": "",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.MetaVasos",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
-        "x": 1180,
-        "y": 880,
-        "wires": [
-            [
-                "5b060cb6de8115a5",
-                "store_meta_cups1"
             ]
         ]
     },
@@ -1235,8 +1295,8 @@
         "styleRounded": true,
         "styleGlow": false,
         "className": "",
-        "x": 2220,
-        "y": 640,
+        "x": 2880,
+        "y": 660,
         "wires": [
             []
         ]
@@ -1289,8 +1349,8 @@
         "styleRounded": true,
         "styleGlow": false,
         "className": "",
-        "x": 2200,
-        "y": 760,
+        "x": 2860,
+        "y": 780,
         "wires": [
             []
         ]
@@ -1343,8 +1403,8 @@
         "styleRounded": true,
         "styleGlow": false,
         "className": "",
-        "x": 2200,
-        "y": 700,
+        "x": 2860,
+        "y": 720,
         "wires": [
             []
         ]
@@ -1397,8 +1457,8 @@
         "styleRounded": true,
         "styleGlow": false,
         "className": "",
-        "x": 2190,
-        "y": 820,
+        "x": 2850,
+        "y": 840,
         "wires": [
             []
         ]
@@ -1815,8 +1875,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 480,
-        "y": 1240,
+        "x": 820,
+        "y": 1320,
         "wires": [
             []
         ]
@@ -1838,8 +1898,8 @@
         "topic": "",
         "payload": "",
         "payloadType": "date",
-        "x": 170,
-        "y": 1320,
+        "x": 2290,
+        "y": 2680,
         "wires": [
             [
                 "init_fn_00000001"
@@ -1851,17 +1911,19 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Inicializar config",
-        "func": "const recipes = [\n  { code: \"YB-200\", name: \"Yogurt bebible con fresa\", route: \"bags\", fillMl: 200, speedNominal: 30, speedRefTwin: 8, targetUnits: 3079, unitsPerBox: 120, flavor: \"Fresa\", presentation: \"Bolsa 200 ml\", fruit: \"Sin fruta\", sugarPct: 12 },\n  { code: \"YV-150\", name: \"Yogurt con fruta (mora)\", route: \"cups\", fillMl: 150, speedNominal: 45, speedRefTwin: 10, targetUnits: 4369, unitsPerBox: 24, flavor: \"Mora\", presentation: \"Vaso 150 ml\", fruit: \"Prep. fruta 8%\", sugarPct: 10 },\n  { code: \"YV-300\", name: \"Yogurt con trozos (melocotón)\", route: \"cups\", fillMl: 300, speedNominal: 35, speedRefTwin: 8, targetUnits: 2260, unitsPerBox: 20, flavor: \"Melocotón\", presentation: \"Vaso 300 ml\", fruit: \"Trozos 12%\", sugarPct: 9 }\n];\nglobal.set(\"recipes\", recipes);\nglobal.set(\"cfg\", { refRateBags: 8, refRateCups: 10, qualityPct: 97 });\nglobal.set(\"sig\", {});\nglobal.set(\"rates\", {});\nglobal.set(\"oee\", { runMs: 0, planMs: 0, lastTs: Date.now() });\nglobal.set(\"oeeLastP\", 0);\nglobal.set(\"bagMeta\", null);\nglobal.set(\"cupMeta\", null);\nglobal.set(\"activeRecipe\", null);\nglobal.set(\"selectedRecipe\", null);\nglobal.set(\"batch\", null);\nglobal.set(\"alarmState\", {});\nglobal.set(\"alarmLog\", []);\nglobal.set(\"lastOee\", null);\nglobal.set(\"lastOeeWrite\", 0);\nreturn null;\n",
+        "func": "const recipes = [\n  { code: \"YB-200\", name: \"Yogurt bebible con fresa\", route: \"bags\", fillMl: 200, speedNominal: 30, speedRefTwin: 8, targetUnits: 3079, unitsPerBox: 120, flavor: \"Fresa\", presentation: \"Bolsa 200 ml\", fruit: \"Sin fruta\", sugarPct: 12 },\n  { code: \"YV-150\", name: \"Yogurt con fruta (mora)\", route: \"cups\", fillMl: 150, speedNominal: 45, speedRefTwin: 10, targetUnits: 4369, unitsPerBox: 24, flavor: \"Mora\", presentation: \"Vaso 150 ml\", fruit: \"Prep. fruta 8%\", sugarPct: 10 },\n  { code: \"YV-300\", name: \"Yogurt con trozos (melocotón)\", route: \"cups\", fillMl: 300, speedNominal: 35, speedRefTwin: 8, targetUnits: 2260, unitsPerBox: 20, flavor: \"Melocotón\", presentation: \"Vaso 300 ml\", fruit: \"Trozos 12%\", sugarPct: 9 }\n];\nglobal.set(\"recipes\", recipes);\nglobal.set(\"cfg\", { refRateBags: 8, refRateCups: 10, qualityPct: 97 });\nglobal.set(\"sig\", {});\nglobal.set(\"rates\", {});\nglobal.set(\"live\", { runFrac: 0, perfRatio: 0, lastTs: Date.now() });\nglobal.set(\"activeRecipe\", null);\nglobal.set(\"activeRoute\", null);\nglobal.set(\"activeTarget\", null);\nglobal.set(\"selectedRecipe\", null);\nglobal.set(\"recipeTarget\", null);\nglobal.set(\"batch\", null);\nglobal.set(\"batchArmed\", false);\nglobal.set(\"prevRouteOn\", false);\nglobal.set(\"alarmState\", {});\nglobal.set(\"alarmLog\", []);\nglobal.set(\"lastOee\", null);\nglobal.set(\"lastOeeWrite\", 0);\n// vista por defecto: sin receta aplicada -> ocultar los grupos de ambas máquinas\nreturn { payload: { groups: { hide: [\"f1a74475f7e5e56a\", \"dee20ceb489a3a7a\"] } } };\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 400,
-        "y": 1320,
+        "x": 2480,
+        "y": 2680,
         "wires": [
-            []
+            [
+                "uicontrol_route01"
+            ]
         ]
     },
     {
@@ -1881,8 +1943,8 @@
         "topic": "",
         "payload": "",
         "payloadType": "date",
-        "x": 170,
-        "y": 1400,
+        "x": 2080,
+        "y": 1500,
         "wires": [
             [
                 "tick_fn_0000001"
@@ -1894,15 +1956,15 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Engine · supervisión/OEE/alarmas/lote",
-        "func": "const now = Date.now();\nconst S = global.get(\"sig\") || {};\nlet cfg = global.get(\"cfg\");\nif (!cfg) { cfg = { refRateBags: 8, refRateCups: 10, qualityPct: 97 }; global.set(\"cfg\", cfg); }\nconst recipes = global.get(\"recipes\") || [];\nconst activeCode = global.get(\"activeRecipe\") || null;\nconst recipe = recipes.find(function (r) { return r.code === activeCode; }) || null;\n\nfunction val(t) { const x = S[t]; return x ? x.v : undefined; }\nfunction ageMs(t) { const x = S[t]; return x ? (now - x.ts) : Infinity; }\nfunction pad(n) { return String(n).padStart(2, \"0\"); }\nfunction fmtDur(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); const ss = s % 60; return (h > 0 ? h + \":\" + pad(m) : \"\" + m) + \":\" + pad(ss); }\nfunction alarmMeta(code) {\n  const M = {\n    COMM_NX: [\"critical\", \"Sin comunicación con NX/PLC\"],\n    COMM_ROBOT: [\"critical\", \"Sin comunicación con RobotStudio\"],\n    BAG_JAM: [\"high\", \"Atasco/acumulación en línea de bolsas\"],\n    CUP_JAM: [\"high\", \"Atasco/acumulación en línea de vasos\"],\n    BAG_NO_PROD: [\"high\", \"Máquina de bolsas en marcha sin producción\"],\n    CUP_NO_PROD: [\"high\", \"Máquina de vasos en marcha sin producción\"],\n    ROBOT_FAULT: [\"high\", \"Robot en estado Parado (falla)\"],\n    RATE_LOW: [\"medium\", \"Ritmo por debajo de la referencia\"],\n    OEE_LOW: [\"medium\", \"OEE por debajo del 60%\"]\n  };\n  const x = M[code] || [\"medium\", code];\n  return { sev: x[0], msg: x[1] };\n}\n// 0 = normal, 1 = medio (ámbar), 2 = alto/crítico (rojo)\nfunction sevLevel(code) { const st = AS[code]; if (!st || !st.active) return 0; return alarmMeta(code).sev === \"medium\" ? 1 : 2; }\n\n// ---- rates (EWMA of counter deltas, short-term \"instant\" rate) ----\nlet R = global.get(\"rates\") || {};\nfunction updRate(key, tag, alpha) {\n  const p = R[key] || { lastV: undefined, lastTs: now, rate: 0 };\n  const v = val(tag);\n  if (typeof v === \"number\" && isFinite(v)) {\n    if (p.lastV !== undefined) {\n      let dv = v - p.lastV; if (dv < 0) dv = v;\n      const dt = (now - p.lastTs) / 1000;\n      if (dt > 0) { const inst = dv / dt * 60; p.rate = alpha * inst + (1 - alpha) * (p.rate || 0); }\n    }\n    p.lastV = v; p.lastTs = now;\n  } else { p.rate = (p.rate || 0) * 0.5; }\n  R[key] = p; return p.rate;\n}\nconst rateBags = updRate(\"bags\", \"count_bolsas\", 0.2);\nconst rateCups = updRate(\"cups\", \"count_vasos\", 0.2);\nconst rateRobot = updRate(\"robot\", \"nCiclos\", 0.2);\nglobal.set(\"rates\", R);\n\n// ---- states ----\nconst onBags = val(\"on_maquina_bolsas\") === true;\nconst onCups = val(\"on_envasadora\") === true;\nconst nEstado = Number(val(\"nEstado\"));\nconst robotOperating = nEstado === 1;\nconst robotFault = nEstado === 2;\n\n// ---- comm health ----\nconst nxTags = [\"on_maquina_bolsas\", \"count_bolsas\", \"count_bolsas_final_banda\", \"on_envasadora\", \"count_vasos\", \"count_vasos_final_banda\", \"contador_cajas_finales\"];\nlet nxAge = Infinity; nxTags.forEach(function (t) { const a = ageMs(t); if (a < nxAge) nxAge = a; });\nconst robotAge = Math.min(ageMs(\"nEstado\"), ageMs(\"nCiclos\"));\nconst nxOnline = nxAge < 15000;\nconst robotOnline = robotAge < 15000;\n\n// ---- line state ----\nlet lineState;\nif (!nxOnline && !robotOnline) lineState = \"SIN COMUNICACIÓN\";\nelse if (robotFault) lineState = \"FALLA ROBOT\";\nelse if ((onBags || onCups || robotOperating) && (rateBags > 0.05 || rateCups > 0.05 || rateRobot > 0.05)) lineState = \"EN MARCHA\";\nelse if (onBags || onCups || robotOperating) lineState = \"SIN PRODUCCIÓN\";\nelse lineState = \"DETENIDA\";\n\n// ---- batch update (cumulative per batch) ----\nlet batch = global.get(\"batch\") || null;\nif (batch && batch.status === \"RUNNING\") {\n  const route = batch.route;\n  const curM = val(route === \"bags\" ? \"count_bolsas\" : \"count_vasos\");\n  const curB = val(route === \"bags\" ? \"count_bolsas_final_banda\" : \"count_vasos_final_banda\");\n  if (typeof curM === \"number\") batch.produced = Math.max(0, Math.round(curM - batch.baselineM));\n  if (typeof curB === \"number\") batch.packaged = Math.max(0, Math.round(curB - batch.baselineB));\n  let dt = now - (batch.lastTick || now); if (dt < 0) dt = 0; if (dt > 5000) dt = 5000; batch.lastTick = now;\n  batch.planMs = (batch.planMs || 0) + dt;\n  if (route === \"bags\" ? onBags : onCups) batch.runMs = (batch.runMs || 0) + dt;\n  if (batch.target && batch.produced >= batch.target) { batch.status = \"DONE\"; batch.endedAt = now; }\n  global.set(\"batch\", batch);\n}\n\n// ---- cumulative per-batch OEE (for history / batch report) ----\nlet cA = 0, cP = 0, cQ = cfg.qualityPct, cOee = 0, cRate = 0;\nif (batch && batch.planMs > 0) {\n  const refR = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\n  cA = Math.min(100, (batch.runMs || 0) / batch.planMs * 100);\n  cRate = batch.runMs > 0 ? batch.produced / (batch.runMs / 60000) : 0;\n  cP = refR > 0 ? Math.min(100, cRate / refR * 100) : 0;\n  cOee = cA * cP * cQ / 10000;\n}\nglobal.set(\"lastOee\", batch ? { A: cA, P: cP, Q: cQ, oee: cOee, rate: cRate, batch: batch.id } : null);\n\n// ---- LIVE rolling indicators (5-min window) for the overview gauges ----\nlet live = global.get(\"live\") || { runFrac: 0, perfRatio: 0, lastTs: now };\nlet dtl = now - (live.lastTs || now); if (dtl < 0) dtl = 0; if (dtl > 5000) dtl = 5000; live.lastTs = now;\nconst TAU = 300000; // 5 minutes\nconst alpha = Math.min(1, dtl / TAU);\nconst anyRun = onBags || onCups || robotOperating;\nlive.runFrac = alpha * (anyRun ? 1 : 0) + (1 - alpha) * (live.runFrac || 0);\nconst refLive = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\nconst routeRate = recipe ? (recipe.route === \"bags\" ? rateBags : rateCups) : (onCups ? rateCups : (onBags ? rateBags : Math.max(rateBags, rateCups)));\nif (anyRun && refLive > 0) { const inst = routeRate / refLive; live.perfRatio = alpha * inst + (1 - alpha) * (live.perfRatio || 0); }\nglobal.set(\"live\", live);\nconst A = Math.min(100, (live.runFrac || 0) * 100);\nconst P = Math.min(100, (live.perfRatio || 0) * 100);\nconst Q = cfg.qualityPct;\nconst oeePct = A * P * Q / 10000;\n\n// ---- progress vs target (single source: active batch, else pending meta) ----\nfunction prog(route, tag, metaKey) {\n  const m = global.get(metaKey);\n  let prod = 0, target = 0;\n  if (batch && batch.route === route && batch.target) { prod = batch.produced || 0; target = batch.target; }\n  else if (m && m.target) { const cur = val(tag); if (typeof cur === \"number\") { prod = Math.max(0, cur - (m.base || 0)); target = m.target; } }\n  const pct = target > 0 ? Math.max(0, Math.min(100, prod / target * 100)) : 0;\n  return { pct: pct, label: target > 0 ? (Math.round(prod) + \" / \" + Math.round(target)) : \"sin meta\" };\n}\nconst bagInfo = prog(\"bags\", \"count_bolsas\", \"bagMeta\");\nconst cupInfo = prog(\"cups\", \"count_vasos\", \"cupMeta\");\n\n// ---- alarms ----\nlet AS = global.get(\"alarmState\") || {};\nlet log = global.get(\"alarmLog\") || [];\nfunction raise(code, cond, debounce) {\n  const st = AS[code] || { count: 0, active: false, acked: false, ts: 0 };\n  if (cond) st.count++; else st.count = 0;\n  const meta = alarmMeta(code);\n  if (!st.active && st.count >= (debounce || 1)) {\n    st.active = true; st.acked = false; st.ts = now;\n    log.unshift({ id: code + \"-\" + now, code: code, severity: meta.sev, message: meta.msg, ts: now, acked: false, ackedAt: null, clearedAt: null });\n  }\n  if (st.active && !cond) {\n    st.active = false;\n    for (let k = 0; k < log.length; k++) { if (log[k].code === code && !log[k].clearedAt) log[k].clearedAt = now; }\n  }\n  AS[code] = st;\n}\nconst bagDiff = (function () { const a = val(\"count_bolsas\"), b = val(\"count_bolsas_final_banda\"); return (typeof a === \"number\" && typeof b === \"number\") ? a - b : 0; })();\nconst cupDiff = (function () { const a = val(\"count_vasos\"), b = val(\"count_vasos_final_banda\"); return (typeof a === \"number\" && typeof b === \"number\") ? a - b : 0; })();\nraise(\"COMM_NX\", !nxOnline, 1);\nraise(\"COMM_ROBOT\", !robotOnline, 1);\nraise(\"BAG_JAM\", onBags && bagDiff > 10, 3);\nraise(\"CUP_JAM\", onCups && cupDiff > 10, 3);\nraise(\"BAG_NO_PROD\", onBags && rateBags < 0.1, 15);\nraise(\"CUP_NO_PROD\", onCups && rateCups < 0.1, 15);\nraise(\"ROBOT_FAULT\", robotFault, 2);\nconst refForRate = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\nconst activeRate = recipe ? (recipe.route === \"bags\" ? rateBags : rateCups) : Math.max(rateBags, rateCups);\nraise(\"RATE_LOW\", (onBags || onCups) && refForRate > 0 && activeRate < refForRate * 0.6, 20);\nraise(\"OEE_LOW\", (batch && batch.status === \"RUNNING\" && oeePct > 0 && oeePct < 60), 20);\nglobal.set(\"alarmState\", AS);\nif (log.length > 300) log = log.slice(0, 300);\nglobal.set(\"alarmLog\", log);\n\nconst active = []; let red = 0, amber = 0;\nObject.keys(AS).forEach(function (code) {\n  const st = AS[code];\n  if (st.active) {\n    const meta = alarmMeta(code);\n    if (meta.sev === \"critical\") red++; else amber++;\n    active.push({ Hora: new Date(st.ts).toLocaleTimeString(\"es-CO\", { hour12: false }), Severidad: meta.sev, Codigo: code, Mensaje: meta.msg, Ack: st.acked ? \"Sí\" : \"No\" });\n  }\n});\n\n// ---- batch card ----\nlet bRecipe = \"—\", bStatus = \"—\", bProd = \"—\", bElapsed = \"—\", bEta = \"—\";\nif (batch) {\n  const r = recipes.find(function (x) { return x.code === batch.recipeCode; }) || recipe;\n  bRecipe = batch.recipeCode + (r ? (\" · \" + r.name) : \"\");\n  const estado = batch.status === \"RUNNING\" ? \"EN CURSO\" : (batch.status === \"DONE\" ? \"COMPLETADO\" : (batch.status === \"CLOSED\" ? \"CERRADO\" : batch.status));\n  bStatus = estado + \" · \" + (batch.route === \"bags\" ? \"Bolsas\" : \"Vasos\");\n  bProd = (batch.produced || 0) + \" / \" + (batch.target || 0);\n  const end = batch.endedAt || now;\n  bElapsed = fmtDur(end - batch.startedAt);\n  const etaRate = (batch.runMs > 0 ? cRate : 0);\n  if (batch.status === \"RUNNING\" && etaRate > 0 && batch.target > batch.produced) bEta = fmtDur((batch.target - batch.produced) / etaRate * 60000);\n}\n\n// ---- chart series (live) ----\nconst rateSeries = [\n  { topic: \"Bolsas/min\", payload: Number(rateBags.toFixed(2)) },\n  { topic: \"Vasos/min\", payload: Number(rateCups.toFixed(2)) },\n  { topic: \"Ciclos/min\", payload: Number(rateRobot.toFixed(2)) }\n];\nconst oeeSeries = [\n  { topic: \"Disponibilidad\", payload: Number(A.toFixed(1)) },\n  { topic: \"Rendimiento\", payload: Number(P.toFixed(1)) },\n  { topic: \"Calidad\", payload: Number(Q.toFixed(1)) },\n  { topic: \"OEE\", payload: Number(oeePct.toFixed(1)) }\n];\n\nreturn [\n  { payload: Number(A.toFixed(1)) },                                    // 0 Disponibilidad (live)\n  { payload: Number(P.toFixed(1)) },                                    // 1 Rendimiento (live)\n  { payload: Number(Q.toFixed(1)) },                                    // 2 Calidad\n  { payload: Number(oeePct.toFixed(1)) },                               // 3 OEE (live)\n  { payload: Number(rateBags.toFixed(1)) },                             // 4\n  { payload: Number(rateCups.toFixed(1)) },                             // 5\n  { payload: Number(rateRobot.toFixed(1)) },                            // 6\n  { payload: lineState },                                               // 7\n  { payload: nxOnline },                                                // 8\n  { payload: robotOnline },                                             // 9\n  { payload: Number(bagInfo.pct.toFixed(0)), ui_update: { label: bagInfo.label } }, // 10\n  { payload: Number(cupInfo.pct.toFixed(0)), ui_update: { label: cupInfo.label } }, // 11\n  { payload: \"Rojas:\" + red + \" · Ámbar:\" + amber + \" · Activas:\" + active.length }, // 12 banner\n  { payload: sevLevel(\"COMM_NX\") },        // 13\n  { payload: sevLevel(\"COMM_ROBOT\") },     // 14\n  { payload: sevLevel(\"BAG_JAM\") },        // 15\n  { payload: sevLevel(\"BAG_NO_PROD\") },    // 16\n  { payload: sevLevel(\"CUP_JAM\") },        // 17\n  { payload: sevLevel(\"CUP_NO_PROD\") },    // 18\n  { payload: sevLevel(\"ROBOT_FAULT\") },    // 19\n  { payload: sevLevel(\"RATE_LOW\") },       // 20\n  { payload: sevLevel(\"OEE_LOW\") },        // 21\n  { payload: bRecipe },                    // 22\n  { payload: bStatus },                    // 23\n  { payload: bProd },                      // 24\n  { payload: bElapsed },                   // 25\n  { payload: bEta },                       // 26\n  rateSeries,                              // 27 chart\n  oeeSeries                                // 28 chart\n];\n",
+        "func": "const now = Date.now();\nconst S = global.get(\"sig\") || {};\nlet cfg = global.get(\"cfg\");\nif (!cfg) { cfg = { refRateBags: 8, refRateCups: 10, qualityPct: 97 }; global.set(\"cfg\", cfg); }\nconst recipes = global.get(\"recipes\") || [];\nconst activeCode = global.get(\"activeRecipe\") || null;\nconst recipe = recipes.find(function (r) { return r.code === activeCode; }) || null;\n\nfunction val(t) { const x = S[t]; return x ? x.v : undefined; }\nfunction ageMs(t) { const x = S[t]; return x ? (now - x.ts) : Infinity; }\nfunction pad(n) { return String(n).padStart(2, \"0\"); }\nfunction fmtDur(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); const ss = s % 60; return (h > 0 ? h + \":\" + pad(m) : \"\" + m) + \":\" + pad(ss); }\nfunction alarmMeta(code) {\n  const M = {\n    COMM_NX: [\"critical\", \"Sin comunicación con NX/PLC\"],\n    COMM_ROBOT: [\"critical\", \"Sin comunicación con RobotStudio\"],\n    BAG_JAM: [\"high\", \"Atasco/acumulación en línea de bolsas\"],\n    CUP_JAM: [\"high\", \"Atasco/acumulación en línea de vasos\"],\n    BAG_NO_PROD: [\"high\", \"Máquina de bolsas en marcha sin producción\"],\n    CUP_NO_PROD: [\"high\", \"Máquina de vasos en marcha sin producción\"],\n    ROBOT_FAULT: [\"high\", \"Robot en estado Parado (falla)\"],\n    RATE_LOW: [\"medium\", \"Ritmo por debajo de la referencia\"],\n    OEE_LOW: [\"medium\", \"OEE por debajo del 60%\"]\n  };\n  const x = M[code] || [\"medium\", code];\n  return { sev: x[0], msg: x[1] };\n}\nfunction sevLevel(code) { const st = AS[code]; if (!st || !st.active) return 0; return alarmMeta(code).sev === \"medium\" ? 1 : 2; }\n\n// ---- rates (EWMA of counter deltas, short-term \"instant\" rate) ----\nlet R = global.get(\"rates\") || {};\nfunction updRate(key, tag, alpha) {\n  const p = R[key] || { lastV: undefined, lastTs: now, rate: 0 };\n  const v = val(tag);\n  if (typeof v === \"number\" && isFinite(v)) {\n    if (p.lastV !== undefined) {\n      let dv = v - p.lastV; if (dv < 0) dv = v;\n      const dt = (now - p.lastTs) / 1000;\n      if (dt > 0) { const inst = dv / dt * 60; p.rate = alpha * inst + (1 - alpha) * (p.rate || 0); }\n    }\n    p.lastV = v; p.lastTs = now;\n  } else { p.rate = (p.rate || 0) * 0.5; }\n  R[key] = p; return p.rate;\n}\nconst rateBags = updRate(\"bags\", \"count_bolsas\", 0.2);\nconst rateCups = updRate(\"cups\", \"count_vasos\", 0.2);\nconst rateRobot = updRate(\"robot\", \"nCiclos\", 0.2);\nglobal.set(\"rates\", R);\n\n// ---- states ----\nconst onBags = val(\"on_maquina_bolsas\") === true;\nconst onCups = val(\"on_envasadora\") === true;\nconst nEstado = Number(val(\"nEstado\"));\nconst robotOperating = nEstado === 1;\nconst robotFault = nEstado === 2;\n\n// ---- comm health ----\nconst nxTags = [\"on_maquina_bolsas\", \"count_bolsas\", \"count_bolsas_final_banda\", \"on_envasadora\", \"count_vasos\", \"count_vasos_final_banda\", \"contador_cajas_finales\"];\nlet nxAge = Infinity; nxTags.forEach(function (t) { const a = ageMs(t); if (a < nxAge) nxAge = a; });\nconst robotAge = Math.min(ageMs(\"nEstado\"), ageMs(\"nCiclos\"));\nconst nxOnline = nxAge < 15000;\nconst robotOnline = robotAge < 15000;\n\n// ---- line state ----\nlet lineState;\nif (!nxOnline && !robotOnline) lineState = \"SIN COMUNICACIÓN\";\nelse if (robotFault) lineState = \"FALLA ROBOT\";\nelse if ((onBags || onCups || robotOperating) && (rateBags > 0.05 || rateCups > 0.05 || rateRobot > 0.05)) lineState = \"EN MARCHA\";\nelse if (onBags || onCups || robotOperating) lineState = \"SIN PRODUCCIÓN\";\nelse lineState = \"DETENIDA\";\n\n// ---- batch: AUTOMÁTICO (abre al arrancar la máquina de la ruta activa; cierra al detener o al alcanzar meta) ----\nconst activeRoute = global.get(\"activeRoute\") || null;\nconst activeTarget = global.get(\"activeTarget\") || null;\nconst routeOn = activeRoute === \"bags\" ? onBags : (activeRoute === \"cups\" ? onCups : false);\nconst prevOn = global.get(\"prevRouteOn\") === true;\nconst armed = global.get(\"batchArmed\") === true;\nlet batch = global.get(\"batch\") || null;\n\nif (batch && batch.status === \"RUNNING\") {\n  const curM = val(batch.route === \"bags\" ? \"count_bolsas\" : \"count_vasos\");\n  const curB = val(batch.route === \"bags\" ? \"count_bolsas_final_banda\" : \"count_vasos_final_banda\");\n  if (typeof curM === \"number\") batch.produced = Math.max(0, Math.round(curM - batch.baselineM));\n  if (typeof curB === \"number\") batch.packaged = Math.max(0, Math.round(curB - batch.baselineB));\n  let dt = now - (batch.lastTick || now); if (dt < 0) dt = 0; if (dt > 5000) dt = 5000; batch.lastTick = now;\n  batch.planMs = (batch.planMs || 0) + dt;\n  const batchOn = batch.route === \"bags\" ? onBags : onCups;\n  if (batchOn) batch.runMs = (batch.runMs || 0) + dt;\n  if (batch.target && batch.produced >= batch.target) { batch.status = \"DONE\"; batch.endedAt = now; }\n  else if (!batchOn) { batch.status = \"CLOSED\"; batch.endedAt = now; }\n  global.set(\"batch\", batch);\n}\n\nif (routeOn && activeRoute && activeTarget && (!batch || batch.status !== \"RUNNING\") && ((!prevOn && routeOn) || armed)) {\n  if (batch && batch.status === \"RUNNING\" && batch.route !== activeRoute) { batch.status = \"CLOSED\"; batch.endedAt = now; global.set(\"batch\", batch); }\n  const curM = val(activeRoute === \"bags\" ? \"count_bolsas\" : \"count_vasos\");\n  const curB = val(activeRoute === \"bags\" ? \"count_bolsas_final_banda\" : \"count_vasos_final_banda\");\n  batch = {\n    id: \"L-\" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, \"\") + \"-\" + String(now).slice(-3),\n    recipeCode: activeCode, route: activeRoute, target: activeTarget,\n    baselineM: (typeof curM === \"number\") ? curM : 0,\n    baselineB: (typeof curB === \"number\") ? curB : 0,\n    startedAt: now, endedAt: null, status: \"RUNNING\",\n    produced: 0, packaged: 0, planMs: 0, runMs: 0, lastTick: now\n  };\n  global.set(\"batch\", batch);\n  global.set(\"batchArmed\", false);\n}\nglobal.set(\"prevRouteOn\", routeOn);\n\n// ---- cumulative per-batch OEE (for history / batch report) ----\nlet cA = 0, cP = 0, cQ = cfg.qualityPct, cOee = 0, cRate = 0;\nif (batch && batch.planMs > 0) {\n  const refR = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\n  cA = Math.min(100, (batch.runMs || 0) / batch.planMs * 100);\n  cRate = batch.runMs > 0 ? batch.produced / (batch.runMs / 60000) : 0;\n  cP = refR > 0 ? Math.min(100, cRate / refR * 100) : 0;\n  cOee = cA * cP * cQ / 10000;\n}\nglobal.set(\"lastOee\", batch ? { A: cA, P: cP, Q: cQ, oee: cOee, rate: cRate, batch: batch.id } : null);\n\n// ---- LIVE rolling indicators (5-min window) for the overview gauges ----\nlet live = global.get(\"live\") || { runFrac: 0, perfRatio: 0, lastTs: now };\nlet dtl = now - (live.lastTs || now); if (dtl < 0) dtl = 0; if (dtl > 5000) dtl = 5000; live.lastTs = now;\nconst TAU = 300000;\nconst alpha = Math.min(1, dtl / TAU);\nconst anyRun = onBags || onCups || robotOperating;\nlive.runFrac = alpha * (anyRun ? 1 : 0) + (1 - alpha) * (live.runFrac || 0);\nconst refLive = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\nconst routeRate = recipe ? (recipe.route === \"bags\" ? rateBags : rateCups) : (onCups ? rateCups : (onBags ? rateBags : Math.max(rateBags, rateCups)));\nif (anyRun && refLive > 0) { const inst = routeRate / refLive; live.perfRatio = alpha * inst + (1 - alpha) * (live.perfRatio || 0); }\nglobal.set(\"live\", live);\nconst A = Math.min(100, (live.runFrac || 0) * 100);\nconst P = Math.min(100, (live.perfRatio || 0) * 100);\nconst Q = cfg.qualityPct;\nconst oeePct = A * P * Q / 10000;\n\n// ---- progress vs target (única fuente: lote activo) ----\nfunction prog(route) {\n  let prod = 0, target = 0;\n  if (batch && batch.route === route && batch.target) { prod = batch.produced || 0; target = batch.target; }\n  const pct = target > 0 ? Math.max(0, Math.min(100, prod / target * 100)) : 0;\n  return { pct: pct, label: target > 0 ? (Math.round(prod) + \" / \" + Math.round(target)) : \"sin meta\" };\n}\nconst bagInfo = prog(\"bags\");\nconst cupInfo = prog(\"cups\");\n\n// ---- alarms ----\nlet AS = global.get(\"alarmState\") || {};\nlet log = global.get(\"alarmLog\") || [];\nfunction raise(code, cond, debounce) {\n  const st = AS[code] || { count: 0, active: false, acked: false, ts: 0 };\n  if (cond) st.count++; else st.count = 0;\n  const meta = alarmMeta(code);\n  if (!st.active && st.count >= (debounce || 1)) {\n    st.active = true; st.acked = false; st.ts = now;\n    log.unshift({ id: code + \"-\" + now, code: code, severity: meta.sev, message: meta.msg, ts: now, acked: false, ackedAt: null, clearedAt: null });\n  }\n  if (st.active && !cond) {\n    st.active = false;\n    for (let k = 0; k < log.length; k++) { if (log[k].code === code && !log[k].clearedAt) log[k].clearedAt = now; }\n  }\n  AS[code] = st;\n}\nconst bagDiff = (function () { const a = val(\"count_bolsas\"), b = val(\"count_bolsas_final_banda\"); return (typeof a === \"number\" && typeof b === \"number\") ? a - b : 0; })();\nconst cupDiff = (function () { const a = val(\"count_vasos\"), b = val(\"count_vasos_final_banda\"); return (typeof a === \"number\" && typeof b === \"number\") ? a - b : 0; })();\nraise(\"COMM_NX\", !nxOnline, 1);\nraise(\"COMM_ROBOT\", !robotOnline, 1);\nraise(\"BAG_JAM\", onBags && bagDiff > 10, 3);\nraise(\"CUP_JAM\", onCups && cupDiff > 10, 3);\nraise(\"BAG_NO_PROD\", onBags && rateBags < 0.1, 15);\nraise(\"CUP_NO_PROD\", onCups && rateCups < 0.1, 15);\nraise(\"ROBOT_FAULT\", robotFault, 2);\nconst refForRate = recipe ? recipe.speedRefTwin : (cfg.refRateBags || 8);\nconst activeRate = recipe ? (recipe.route === \"bags\" ? rateBags : rateCups) : Math.max(rateBags, rateCups);\nraise(\"RATE_LOW\", (onBags || onCups) && refForRate > 0 && activeRate < refForRate * 0.6, 20);\nraise(\"OEE_LOW\", (batch && batch.status === \"RUNNING\" && oeePct > 0 && oeePct < 60), 20);\nglobal.set(\"alarmState\", AS);\nif (log.length > 300) log = log.slice(0, 300);\nglobal.set(\"alarmLog\", log);\n\nconst active = []; let red = 0, amber = 0;\nObject.keys(AS).forEach(function (code) {\n  const st = AS[code];\n  if (st.active) {\n    const meta = alarmMeta(code);\n    if (meta.sev === \"critical\") red++; else amber++;\n    active.push({ Hora: new Date(st.ts).toLocaleTimeString(\"es-CO\", { hour12: false }), Severidad: meta.sev, Codigo: code, Mensaje: meta.msg, Ack: st.acked ? \"Sí\" : \"No\" });\n  }\n});\n\n// ---- batch card ----\nlet bRecipe = \"—\", bStatus = \"—\", bProd = \"—\", bElapsed = \"—\", bEta = \"—\";\nif (batch) {\n  const r = recipes.find(function (x) { return x.code === batch.recipeCode; }) || recipe;\n  bRecipe = batch.recipeCode + (r ? (\" · \" + r.name) : \"\");\n  const estado = batch.status === \"RUNNING\" ? \"EN CURSO\" : (batch.status === \"DONE\" ? \"COMPLETADO\" : (batch.status === \"CLOSED\" ? \"CERRADO\" : batch.status));\n  bStatus = estado + \" · \" + (batch.route === \"bags\" ? \"Bolsas\" : \"Vasos\");\n  bProd = (batch.produced || 0) + \" / \" + (batch.target || 0);\n  const end = batch.endedAt || now;\n  bElapsed = fmtDur(end - batch.startedAt);\n  const etaRate = (batch.runMs > 0 ? cRate : 0);\n  if (batch.status === \"RUNNING\" && etaRate > 0 && batch.target > batch.produced) bEta = fmtDur((batch.target - batch.produced) / etaRate * 60000);\n}\n\n// ---- chart series (live) ----\nconst rateSeries = [\n  { topic: \"Bolsas/min\", payload: Number(rateBags.toFixed(2)) },\n  { topic: \"Vasos/min\", payload: Number(rateCups.toFixed(2)) },\n  { topic: \"Ciclos/min\", payload: Number(rateRobot.toFixed(2)) }\n];\nconst oeeSeries = [\n  { topic: \"Disponibilidad\", payload: Number(A.toFixed(1)) },\n  { topic: \"Rendimiento\", payload: Number(P.toFixed(1)) },\n  { topic: \"Calidad\", payload: Number(Q.toFixed(1)) },\n  { topic: \"OEE\", payload: Number(oeePct.toFixed(1)) }\n];\n\nreturn [\n  { payload: Number(A.toFixed(1)) },\n  { payload: Number(P.toFixed(1)) },\n  { payload: Number(Q.toFixed(1)) },\n  { payload: Number(oeePct.toFixed(1)) },\n  { payload: Number(rateBags.toFixed(1)) },\n  { payload: Number(rateCups.toFixed(1)) },\n  { payload: Number(rateRobot.toFixed(1)) },\n  { payload: lineState },\n  { payload: nxOnline },\n  { payload: robotOnline },\n  { payload: Number(bagInfo.pct.toFixed(0)), ui_update: { label: bagInfo.label } },\n  { payload: Number(cupInfo.pct.toFixed(0)), ui_update: { label: cupInfo.label } },\n  { payload: { criticas: red, advertencias: amber } },\n  { payload: sevLevel(\"COMM_NX\") },\n  { payload: sevLevel(\"COMM_ROBOT\") },\n  { payload: sevLevel(\"BAG_JAM\") },\n  { payload: sevLevel(\"BAG_NO_PROD\") },\n  { payload: sevLevel(\"CUP_JAM\") },\n  { payload: sevLevel(\"CUP_NO_PROD\") },\n  { payload: sevLevel(\"ROBOT_FAULT\") },\n  { payload: sevLevel(\"RATE_LOW\") },\n  { payload: sevLevel(\"OEE_LOW\") },\n  { payload: bRecipe },\n  { payload: bStatus },\n  { payload: bProd },\n  { payload: bElapsed },\n  { payload: bEta },\n  rateSeries,\n  oeeSeries\n];\n",
         "outputs": 29,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 420,
-        "y": 1400,
+        "x": 2330,
+        "y": 1500,
         "wires": [
             [
                 "d7352cd3757a81a3"
@@ -1941,8 +2003,8 @@
                 "prog_cups_000001"
             ],
             [
-                "alarm_banner_txt1",
-                "resumen_alarm_txt1"
+                "tally_op_000001",
+                "tally_alarm_0001"
             ],
             [
                 "led_comm_nx_0001"
@@ -1995,58 +2057,6 @@
         ]
     },
     {
-        "id": "store_meta_bags1",
-        "type": "function",
-        "z": "2602aba9d3968a1a",
-        "name": "Guardar meta bolsas",
-        "func": "const s = global.get(\"sig\") || {};\nconst target = Number(msg.payload);\nif (isFinite(target) && target > 0) {\n  let batch = global.get(\"batch\");\n  if (batch && batch.status === \"RUNNING\" && batch.route === \"bags\") {\n    batch.target = target;               // edita el target del lote activo de bolsas\n    global.set(\"batch\", batch);\n    node.status({ fill: \"green\", shape: \"dot\", text: \"meta bolsas -> lote\" });\n  } else {\n    const cur = s.count_bolsas;          // meta pendiente (sin lote de bolsas activo)\n    global.set(\"bagMeta\", { target: target, base: (cur && typeof cur.v === \"number\") ? cur.v : 0, ts: Date.now() });\n    node.status({ fill: \"grey\", shape: \"ring\", text: \"meta bolsas pendiente\" });\n  }\n}\nreturn null;\n",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1000,
-        "y": 460,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "store_meta_cups1",
-        "type": "function",
-        "z": "2602aba9d3968a1a",
-        "name": "Guardar meta vasos",
-        "func": "const s = global.get(\"sig\") || {};\nconst target = Number(msg.payload);\nif (isFinite(target) && target > 0) {\n  let batch = global.get(\"batch\");\n  if (batch && batch.status === \"RUNNING\" && batch.route === \"cups\") {\n    batch.target = target;               // edita el target del lote activo de vasos\n    global.set(\"batch\", batch);\n    node.status({ fill: \"green\", shape: \"dot\", text: \"meta vasos -> lote\" });\n  } else {\n    const cur = s.count_vasos;           // meta pendiente (sin lote de vasos activo)\n    global.set(\"cupMeta\", { target: target, base: (cur && typeof cur.v === \"number\") ? cur.v : 0, ts: Date.now() });\n    node.status({ fill: \"grey\", shape: \"ring\", text: \"meta vasos pendiente\" });\n  }\n}\nreturn null;\n",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1000,
-        "y": 880,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "grp_estado_000001",
-        "type": "ui-group",
-        "name": "Estado de Línea y Comunicaciones",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 3,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "resumen"
-    },
-    {
         "id": "line_state_text01",
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
@@ -2066,20 +2076,20 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 300,
-        "y": 1180,
+        "x": 3060,
+        "y": 1140,
         "wires": []
     },
     {
         "id": "comm_nx_led_0001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_estado_000001",
         "name": "Comunicación NX",
-        "label": "Comunicación NX",
+        "group": "grp_estado_000001",
         "order": 2,
         "width": 3,
         "height": 1,
+        "label": "Comunicación NX",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -2098,20 +2108,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 300,
-        "y": 1220,
+        "x": 3060,
+        "y": 1180,
         "wires": []
     },
     {
         "id": "comm_robot_led01",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_estado_000001",
         "name": "Comunicación RobotStudio",
-        "label": "Comunicación RobotStudio",
+        "group": "grp_estado_000001",
         "order": 3,
         "width": 3,
         "height": 1,
+        "label": "Comunicación RobotStudio",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -2130,8 +2140,8 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 300,
-        "y": 1260,
+        "x": 3060,
+        "y": 1220,
         "wires": []
     },
     {
@@ -2139,7 +2149,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "f1a74475f7e5e56a",
-        "order": 10,
+        "order": 6,
         "width": 3,
         "height": 2,
         "name": "Tasa Bolsas",
@@ -2154,8 +2164,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 700,
-        "y": 460,
+        "x": 2850,
+        "y": 900,
         "wires": []
     },
     {
@@ -2165,13 +2175,13 @@
         "group": "f1a74475f7e5e56a",
         "name": "Progreso Bolsas",
         "label": "Progreso vs meta (%)",
-        "order": 11,
+        "order": 7,
         "width": 6,
         "height": 1,
         "color": "",
         "className": "",
-        "x": 700,
-        "y": 520,
+        "x": 2840,
+        "y": 980,
         "wires": []
     },
     {
@@ -2179,7 +2189,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "dee20ceb489a3a7a",
-        "order": 10,
+        "order": 6,
         "width": 3,
         "height": 2,
         "name": "Tasa Vasos",
@@ -2194,8 +2204,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 700,
-        "y": 880,
+        "x": 2830,
+        "y": 1040,
         "wires": []
     },
     {
@@ -2205,13 +2215,13 @@
         "group": "dee20ceb489a3a7a",
         "name": "Progreso Vasos",
         "label": "Progreso vs meta (%)",
-        "order": 11,
+        "order": 7,
         "width": 6,
         "height": 1,
         "color": "",
         "className": "",
-        "x": 700,
-        "y": 940,
+        "x": 3040,
+        "y": 1260,
         "wires": []
     },
     {
@@ -2234,153 +2244,9 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 800,
-        "y": 1680,
+        "x": 2850,
+        "y": 940,
         "wires": []
-    },
-    {
-        "id": "grp_recipe_sel001",
-        "type": "ui-group",
-        "name": "Selección de Receta",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "recetas"
-    },
-    {
-        "id": "grp_recipe_act001",
-        "type": "ui-group",
-        "name": "Receta Activa",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 2,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "recetas"
-    },
-    {
-        "id": "grp_alarm_sum0001",
-        "type": "ui-group",
-        "name": "Resumen de Alarmas",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_alarm_hist001",
-        "type": "ui-group",
-        "name": "Historial de Alarmas",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 7,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_trend_rate001",
-        "type": "ui-group",
-        "name": "Tendencias · Producción",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "tendencias"
-    },
-    {
-        "id": "grp_trend_oee0001",
-        "type": "ui-group",
-        "name": "Tendencias · OEE",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 2,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "tendencias"
-    },
-    {
-        "id": "grp_hist_batch001",
-        "type": "ui-group",
-        "name": "Historial de Lotes",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "historico"
-    },
-    {
-        "id": "grp_hist_oee00001",
-        "type": "ui-group",
-        "name": "Muestras de OEE",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 2,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "historico"
-    },
-    {
-        "id": "grp_batch_cur0001",
-        "type": "ui-group",
-        "name": "Lote Actual",
-        "page": "5cc2965b0df80aba",
-        "width": 12,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "lote"
     },
     {
         "id": "rec_dropdown00001",
@@ -2416,8 +2282,8 @@
         "className": "",
         "typeIsComboBox": false,
         "msgTrigger": "onChange",
-        "x": 200,
-        "y": 1600,
+        "x": 2110,
+        "y": 2410,
         "wires": [
             [
                 "recipe_select_fn1"
@@ -2455,50 +2321,11 @@
         "enablePointerup": false,
         "pointerupPayload": "",
         "pointerupPayloadType": "str",
-        "x": 200,
-        "y": 1640,
+        "x": 2300,
+        "y": 2780,
         "wires": [
             [
                 "recipe_apply_fn01"
-            ]
-        ]
-    },
-    {
-        "id": "rec_close_btn0001",
-        "type": "ui-button",
-        "z": "2602aba9d3968a1a",
-        "group": "grp_recipe_sel001",
-        "name": "Cerrar lote",
-        "label": "Cerrar lote",
-        "order": 3,
-        "width": 3,
-        "height": 1,
-        "emulateClick": false,
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "iconPosition": "left",
-        "payload": "true",
-        "payloadType": "bool",
-        "topic": "topic",
-        "topicType": "msg",
-        "buttonColor": "grey",
-        "textColor": "",
-        "iconColor": "",
-        "enableClick": true,
-        "enablePointerdown": false,
-        "pointerdownPayload": "",
-        "pointerdownPayloadType": "str",
-        "enablePointerup": false,
-        "pointerupPayload": "",
-        "pointerupPayloadType": "str",
-        "x": 200,
-        "y": 1680,
-        "wires": [
-            [
-                "batch_close_fn001"
             ]
         ]
     },
@@ -2522,32 +2349,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 1780,
-        "wires": []
-    },
-    {
-        "id": "alarm_banner_txt1",
-        "type": "ui-text",
-        "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_sum0001",
-        "order": 1,
-        "width": 8,
-        "height": 1,
-        "name": "Resumen alarmas",
-        "label": "Resumen de alarmas",
-        "format": "{{msg.payload}}",
-        "layout": "col-center",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 200,
-        "y": 1860,
+        "x": 2740,
+        "y": 2820,
         "wires": []
     },
     {
@@ -2610,33 +2413,11 @@
         "mobileBreakpointType": "defaults",
         "action": "replace",
         "className": "",
-        "x": 200,
-        "y": 2040,
-        "wires": []
-    },
-    {
-        "id": "resumen_alarm_txt1",
-        "type": "ui-text",
-        "z": "2602aba9d3968a1a",
-        "group": "grp_estado_000001",
-        "order": 4,
-        "width": 12,
-        "height": 1,
-        "name": "Alarmas",
-        "label": "Alarmas",
-        "format": "{{msg.payload}}",
-        "layout": "col-center",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 300,
-        "y": 1300,
-        "wires": []
+        "x": 730,
+        "y": 3000,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "trend_rate_chart1",
@@ -2646,8 +2427,6 @@
         "name": "Tendencia producción",
         "label": "Producción (u/min)",
         "order": 1,
-        "width": 12,
-        "height": 5,
         "chartType": "line",
         "category": "topic",
         "categoryType": "msg",
@@ -2689,9 +2468,13 @@
             "#e5e5e5"
         ],
         "gridColorDefault": true,
-        "x": 200,
-        "y": 2130,
-        "wires": []
+        "width": 12,
+        "height": 5,
+        "x": 2700,
+        "y": 2060,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "trend_oee_chart01",
@@ -2701,8 +2484,6 @@
         "name": "Tendencia OEE",
         "label": "OEE y componentes (%)",
         "order": 1,
-        "width": 12,
-        "height": 5,
         "chartType": "line",
         "category": "topic",
         "categoryType": "msg",
@@ -2744,9 +2525,13 @@
             "#e5e5e5"
         ],
         "gridColorDefault": true,
-        "x": 200,
-        "y": 2230,
-        "wires": []
+        "width": 12,
+        "height": 5,
+        "x": 2700,
+        "y": 2160,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "hist_batches_tbl1",
@@ -2769,9 +2554,11 @@
         "mobileBreakpointType": "defaults",
         "action": "replace",
         "className": "",
-        "x": 200,
-        "y": 2340,
-        "wires": []
+        "x": 720,
+        "y": 2880,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "hist_oee_tbl0001",
@@ -2794,9 +2581,11 @@
         "mobileBreakpointType": "defaults",
         "action": "replace",
         "className": "",
-        "x": 200,
-        "y": 2430,
-        "wires": []
+        "x": 720,
+        "y": 2940,
+        "wires": [
+            []
+        ]
     },
     {
         "id": "batch_recipe_txt1",
@@ -2818,8 +2607,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 2520,
+        "x": 2710,
+        "y": 1820,
         "wires": []
     },
     {
@@ -2842,8 +2631,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 2560,
+        "x": 2710,
+        "y": 1860,
         "wires": []
     },
     {
@@ -2866,8 +2655,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 2600,
+        "x": 2710,
+        "y": 1900,
         "wires": []
     },
     {
@@ -2890,8 +2679,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 2640,
+        "x": 2710,
+        "y": 1940,
         "wires": []
     },
     {
@@ -2914,8 +2703,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 200,
-        "y": 2680,
+        "x": 2710,
+        "y": 1980,
         "wires": []
     },
     {
@@ -2923,15 +2712,15 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Seleccionar receta",
-        "func": "const recipes = global.get(\"recipes\") || [];\nconst code = msg.payload;\nglobal.set(\"selectedRecipe\", code);\nconst r = recipes.find(function (x) { return x.code === code; });\nlet prod = \"Selecciona una receta\", ruta = \"—\", llen = \"—\", meta = \"—\", vel = \"—\";\nif (r) {\n  prod = r.code + \" · \" + r.name;\n  ruta = (r.route === \"bags\" ? \"Bolsas\" : \"Vasos\");\n  llen = r.fillMl + \" ml\";\n  meta = r.targetUnits + \" u\";\n  vel = r.speedRefTwin + \" u/min\";\n}\nreturn [\n  { payload: prod },\n  { payload: ruta },\n  { payload: llen },\n  { payload: meta },\n  { payload: vel }\n];\n",
+        "func": "const recipes = global.get(\"recipes\") || [];\nconst code = msg.payload;\nglobal.set(\"selectedRecipe\", code);\nconst r = recipes.find(function (x) { return x.code === code; });\nlet prod = \"Selecciona una receta\", ruta = \"—\", llen = \"—\", vel = \"—\";\nlet metaDefault = 0;\nif (r) {\n  prod = r.code + \" · \" + r.name;\n  ruta = (r.route === \"bags\" ? \"Bolsas\" : \"Vasos\");\n  llen = r.fillMl + \" ml\";\n  vel = r.speedRefTwin + \" u/min\";\n  metaDefault = r.targetUnits;\n  global.set(\"recipeTarget\", metaDefault);   // meta sugerida = valor por defecto de la receta\n}\nreturn [\n  { payload: prod },\n  { payload: ruta },\n  { payload: llen },\n  { payload: vel },\n  { payload: metaDefault }\n];\n",
         "outputs": 5,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 500,
-        "y": 1600,
+        "x": 2310,
+        "y": 2400,
         "wires": [
             [
                 "rec_kpi_prod0001"
@@ -2943,10 +2732,10 @@
                 "rec_kpi_llen0001"
             ],
             [
-                "rec_kpi_meta0001"
+                "rec_kpi_vel00001"
             ],
             [
-                "rec_kpi_vel00001"
+                "rec_meta_input0001"
             ]
         ]
     },
@@ -2955,40 +2744,25 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "Aplicar receta",
-        "func": "const code = global.get(\"selectedRecipe\");\nconst recipes = global.get(\"recipes\") || [];\nconst r = recipes.find(function (x) { return x.code === code; });\nif (!r) { node.status({ fill: \"red\", shape: \"ring\", text: \"selecciona receta\" }); return null; }\n\nconst S = global.get(\"sig\") || {};\nfunction cv(t) { const x = S[t]; return (x && typeof x.v === \"number\") ? x.v : 0; }\nconst bagM = cv(\"count_bolsas\"), cupM = cv(\"count_vasos\");\nconst bagB = cv(\"count_bolsas_final_banda\"), cupB = cv(\"count_vasos_final_banda\");\n\nconst id = \"L-\" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, \"\");\nconst batch = {\n  id: id,\n  recipeCode: r.code,\n  route: r.route,\n  target: r.targetUnits,\n  baselineM: r.route === \"bags\" ? bagM : cupM,\n  baselineB: r.route === \"bags\" ? bagB : cupB,\n  startedAt: Date.now(),\n  endedAt: null,\n  status: \"RUNNING\",\n  produced: 0,\n  packaged: 0,\n  planMs: 0,\n  runMs: 0,\n  lastTick: Date.now()\n};\nglobal.set(\"activeRecipe\", r.code);\nglobal.set(\"batch\", batch);\n// limpiar metas pendientes de la ruta aplicada (el lote pasa a ser la fuente de verdad)\nif (r.route === \"bags\") global.set(\"bagMeta\", null); else global.set(\"cupMeta\", null);\n\nconst base = \"G1amp/NX-robot_Studio/\";\nconst cmds = [];\nif (r.route === \"bags\") {\n  cmds.push({ topic: base + \"scada/meta_bolsas\", payload: String(r.targetUnits) });\n  cmds.push({ topic: base + \"scada/apagado_vasos\", payload: \"true\" });\n} else {\n  cmds.push({ topic: base + \"scada/meta_vasos\", payload: String(r.targetUnits) });\n  cmds.push({ topic: base + \"scada/apagado_bolsas\", payload: \"true\" });\n}\n\nconst txt = \"Activa: \" + r.code + \" · \" + (r.route === \"bags\" ? \"Bolsas\" : \"Vasos\") + \" · Meta \" + r.targetUnits + \" u\";\nnode.status({ fill: \"green\", shape: \"dot\", text: r.code + \" aplicada\" });\nreturn [cmds, { payload: txt }];\n",
-        "outputs": 2,
+        "func": "const code = global.get(\"selectedRecipe\");\nconst recipes = global.get(\"recipes\") || [];\nconst r = recipes.find(function (x) { return x.code === code; });\nif (!r) { node.status({ fill: \"red\", shape: \"ring\", text: \"selecciona receta\" }); return null; }\n\nlet target = Number(global.get(\"recipeTarget\"));\nif (!isFinite(target) || target <= 0) target = r.targetUnits;\ntarget = Math.round(target);\n\n// ---- configuración (única fuente de receta/ruta/meta) ----\nglobal.set(\"activeRecipe\", r.code);\nglobal.set(\"activeRoute\", r.route);\nglobal.set(\"activeTarget\", target);\nglobal.set(\"batchArmed\", true);   // el lote abre solo cuando la máquina de esta ruta esté en marcha\n\n// si ya hay un lote corriendo de la misma ruta, actualizar su meta\nlet batch = global.get(\"batch\");\nif (batch && batch.status === \"RUNNING\" && batch.route === r.route) {\n  batch.target = target;\n  global.set(\"batch\", batch);\n}\n\nconst base = \"G1amp/NX-robot_Studio/\";\nconst cmds = [];\nif (r.route === \"bags\") {\n  cmds.push({ topic: base + \"scada/meta_bolsas\", payload: String(target) });\n  cmds.push({ topic: base + \"scada/apagado_vasos\", payload: \"true\" });   // interlock de ruta\n} else {\n  cmds.push({ topic: base + \"scada/meta_vasos\", payload: String(target) });\n  cmds.push({ topic: base + \"scada/apagado_bolsas\", payload: \"true\" });  // interlock de ruta\n}\n\nconst txt = \"Activa: \" + r.code + \" · \" + (r.route === \"bags\" ? \"Bolsas\" : \"Vasos\") + \" · Meta \" + target + \" u\";\n\n// ---- vista dinámica: mostrar solo los grupos de la ruta activa ----\nconst GRP_BAGS = \"f1a74475f7e5e56a\";\nconst GRP_CUPS = \"dee20ceb489a3a7a\";\nconst uiCtrl = { payload: { groups: (r.route === \"bags\") ? { show: [GRP_BAGS], hide: [GRP_CUPS] } : { show: [GRP_CUPS], hide: [GRP_BAGS] } } };\n\nnode.status({ fill: \"green\", shape: \"dot\", text: r.code + \" aplicada\" });\nreturn [cmds, { payload: txt }, uiCtrl];\n",
+        "outputs": 3,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 500,
-        "y": 1660,
+        "x": 2500,
+        "y": 2780,
         "wires": [
             [
                 "recipe_mqtt_out1"
             ],
             [
                 "rec_active_text01"
+            ],
+            [
+                "uicontrol_route01"
             ]
-        ]
-    },
-    {
-        "id": "batch_close_fn001",
-        "type": "function",
-        "z": "2602aba9d3968a1a",
-        "name": "Cerrar lote",
-        "func": "let batch = global.get(\"batch\");\nif (batch && batch.status === \"RUNNING\") {\n  batch.status = \"CLOSED\";\n  batch.endedAt = Date.now();\n  global.set(\"batch\", batch);\n  node.status({ fill: \"grey\", shape: \"dot\", text: \"lote cerrado\" });\n} else {\n  node.status({ fill: \"grey\", shape: \"ring\", text: \"sin lote activo\" });\n}\nreturn null;\n",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 500,
-        "y": 1700,
-        "wires": [
-            []
         ]
     },
     {
@@ -3023,8 +2797,8 @@
         "correl": "",
         "expiry": "",
         "broker": "9862802cb245b250",
-        "x": 760,
-        "y": 1660,
+        "x": 2770,
+        "y": 2760,
         "wires": []
     },
     {
@@ -3032,7 +2806,7 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "DB init",
-        "func": "(async () => {\n  try {\n    const { Pool } = global.get(\"pg\");\n    let pool = global.get(\"pgpool\");\n    if (!pool) {\n      pool = new Pool({ host: \"postgres\", port: 5432, database: \"apm\", user: env.get(\"PG_USER\") || \"apm\", password: env.get(\"PG_PASSWORD\") || \"apm\", max: 5, connectionTimeoutMillis: 5000 });\n      global.set(\"pgpool\", pool);\n    }\n    await pool.query(\n      \"CREATE TABLE IF NOT EXISTS tag_history (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), tag TEXT NOT NULL, value DOUBLE PRECISION, quality SMALLINT DEFAULT 0);\" +\n      \"CREATE INDEX IF NOT EXISTS idx_tag_history_tag_ts ON tag_history(tag, ts);\" +\n      \"CREATE TABLE IF NOT EXISTS oee_samples (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), batch_id TEXT, recipe TEXT, availability DOUBLE PRECISION, performance DOUBLE PRECISION, quality DOUBLE PRECISION, oee DOUBLE PRECISION, rate_u_min DOUBLE PRECISION);\" +\n      \"CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, recipe TEXT, route TEXT, started_at TIMESTAMPTZ, ended_at TIMESTAMPTZ, target_units INTEGER, units_produced INTEGER, units_packaged INTEGER, status TEXT);\" +\n      \"CREATE TABLE IF NOT EXISTS alarms (id TEXT PRIMARY KEY, ts TIMESTAMPTZ, code TEXT, severity TEXT, message TEXT, acked_at TIMESTAMPTZ, cleared_at TIMESTAMPTZ);\" +\n      \"CREATE TABLE IF NOT EXISTS recipes (code TEXT PRIMARY KEY, name TEXT, route TEXT, fill_ml INTEGER, speed_nominal DOUBLE PRECISION, speed_ref_twin DOUBLE PRECISION, target_units INTEGER, units_per_box INTEGER, flavor TEXT, presentation TEXT, fruit TEXT, sugar_pct DOUBLE PRECISION);\"\n    );\n    const recipes = global.get(\"recipes\") || [];\n    for (const r of recipes) {\n      await pool.query(\n        \"INSERT INTO recipes(code,name,route,fill_ml,speed_nominal,speed_ref_twin,target_units,units_per_box,flavor,presentation,fruit,sugar_pct) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) \" +\n        \"ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name, route=EXCLUDED.route, fill_ml=EXCLUDED.fill_ml, speed_nominal=EXCLUDED.speed_nominal, speed_ref_twin=EXCLUDED.speed_ref_twin, target_units=EXCLUDED.target_units, units_per_box=EXCLUDED.units_per_box, flavor=EXCLUDED.flavor, presentation=EXCLUDED.presentation, fruit=EXCLUDED.fruit, sugar_pct=EXCLUDED.sugar_pct\",\n        [r.code, r.name, r.route, r.fillMl, r.speedNominal, r.speedRefTwin, r.targetUnits, r.unitsPerBox, r.flavor, r.presentation, r.fruit, r.sugarPct]\n      );\n    }\n    node.status({ fill: \"green\", shape: \"dot\", text: \"DB lista (\" + recipes.length + \" recetas)\" });\n  } catch (e) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"DB init error\" });\n    node.error(\"db_init: \" + (e && e.message ? e.message : e));\n  }\n})();\n",
+        "func": "(async () => {\n  try {\n    const { Pool } = global.get(\"pg\");\n    let pool = global.get(\"pgpool\");\n    if (!pool) {\n      pool = new Pool({ host: \"postgres\", port: 5432, database: env.get(\"PGDATABASE\") || \"apm\", user: env.get(\"PG_USER\") || \"apm\", password: env.get(\"PG_PASSWORD\") || \"apm\", max: 5, connectionTimeoutMillis: 5000 });\n      global.set(\"pgpool\", pool);\n    }\n    await pool.query(\n      \"CREATE TABLE IF NOT EXISTS tag_history (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), tag TEXT NOT NULL, value DOUBLE PRECISION, quality SMALLINT DEFAULT 0);\" +\n      \"CREATE INDEX IF NOT EXISTS idx_tag_history_tag_ts ON tag_history(tag, ts);\" +\n      \"CREATE TABLE IF NOT EXISTS oee_samples (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), batch_id TEXT, recipe TEXT, availability DOUBLE PRECISION, performance DOUBLE PRECISION, quality DOUBLE PRECISION, oee DOUBLE PRECISION, rate_u_min DOUBLE PRECISION);\" +\n      \"CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, recipe TEXT, route TEXT, started_at TIMESTAMPTZ, ended_at TIMESTAMPTZ, target_units INTEGER, units_produced INTEGER, units_packaged INTEGER, status TEXT);\" +\n      \"CREATE TABLE IF NOT EXISTS alarms (id TEXT PRIMARY KEY, ts TIMESTAMPTZ, code TEXT, severity TEXT, message TEXT, acked_at TIMESTAMPTZ, cleared_at TIMESTAMPTZ);\" +\n      \"CREATE TABLE IF NOT EXISTS recipes (code TEXT PRIMARY KEY, name TEXT, route TEXT, fill_ml INTEGER, speed_nominal DOUBLE PRECISION, speed_ref_twin DOUBLE PRECISION, target_units INTEGER, units_per_box INTEGER, flavor TEXT, presentation TEXT, fruit TEXT, sugar_pct DOUBLE PRECISION);\"\n    );\n    const recipes = global.get(\"recipes\") || [];\n    for (const r of recipes) {\n      await pool.query(\n        \"INSERT INTO recipes(code,name,route,fill_ml,speed_nominal,speed_ref_twin,target_units,units_per_box,flavor,presentation,fruit,sugar_pct) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) \" +\n        \"ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name, route=EXCLUDED.route, fill_ml=EXCLUDED.fill_ml, speed_nominal=EXCLUDED.speed_nominal, speed_ref_twin=EXCLUDED.speed_ref_twin, target_units=EXCLUDED.target_units, units_per_box=EXCLUDED.units_per_box, flavor=EXCLUDED.flavor, presentation=EXCLUDED.presentation, fruit=EXCLUDED.fruit, sugar_pct=EXCLUDED.sugar_pct\",\n        [r.code, r.name, r.route, r.fillMl, r.speedNominal, r.speedRefTwin, r.targetUnits, r.unitsPerBox, r.flavor, r.presentation, r.fruit, r.sugarPct]\n      );\n    }\n    node.status({ fill: \"green\", shape: \"dot\", text: \"DB lista (\" + recipes.length + \" recetas)\" });\n  } catch (e) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"DB init error\" });\n    node.error(\"db_init: \" + (e && e.message ? e.message : e));\n  }\n})();\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -3050,7 +2824,7 @@
         "type": "function",
         "z": "2602aba9d3968a1a",
         "name": "DB historical writer",
-        "func": "(async () => {\n  try {\n    const { Pool } = global.get(\"pg\");\n    let pool = global.get(\"pgpool\");\n    if (!pool) {\n      pool = new Pool({ host: \"postgres\", port: 5432, database: \"apm\", user: env.get(\"PG_USER\") || \"apm\", password: env.get(\"PG_PASSWORD\") || \"apm\", max: 5, connectionTimeoutMillis: 5000 });\n      global.set(\"pgpool\", pool);\n    }\n    const S = global.get(\"sig\") || {};\n    const batch = global.get(\"batch\") || null;\n    const last = global.get(\"lastOee\") || null;\n    const now = Date.now();\n\n    // tag history\n    const tags = [\"on_maquina_bolsas\", \"count_bolsas\", \"count_bolsas_final_banda\", \"on_envasadora\", \"count_vasos\", \"count_vasos_final_banda\", \"contador_cajas_finales\", \"nEstado\", \"nCiclos\"];\n    const vals = []; const params = []; let i = 1;\n    for (const t of tags) {\n      const x = S[t];\n      if (x) {\n        const v = (typeof x.v === \"boolean\") ? (x.v ? 1 : 0) : Number(x.v);\n        if (isFinite(v)) { vals.push(\"($\" + i + \",$\" + (i + 1) + \")\"); params.push(t); params.push(v); i += 2; }\n      }\n    }\n    if (vals.length) await pool.query(\"INSERT INTO tag_history(tag,value) VALUES \" + vals.join(\",\"), params);\n\n    // batch upsert\n    if (batch) {\n      await pool.query(\n        \"INSERT INTO batches(id,recipe,route,started_at,ended_at,target_units,units_produced,units_packaged,status) \" +\n        \"VALUES($1,$2,$3,to_timestamp($4/1000.0), CASE WHEN $5::bigint IS NULL THEN NULL ELSE to_timestamp($5/1000.0) END, $6,$7,$8,$9) \" +\n        \"ON CONFLICT (id) DO UPDATE SET ended_at=EXCLUDED.ended_at, target_units=EXCLUDED.target_units, units_produced=EXCLUDED.units_produced, units_packaged=EXCLUDED.units_packaged, status=EXCLUDED.status\",\n        [batch.id, batch.recipeCode, batch.route, batch.startedAt, batch.endedAt || null, Math.round(batch.target || 0), Math.round(batch.produced || 0), Math.round(batch.packaged || 0), batch.status]\n      );\n    }\n\n    // oee sample every 30 s while running\n    const lastWrite = global.get(\"lastOeeWrite\") || 0;\n    if (batch && batch.status === \"RUNNING\" && last && (now - lastWrite > 30000)) {\n      await pool.query(\"INSERT INTO oee_samples(batch_id,recipe,availability,performance,quality,oee,rate_u_min) VALUES($1,$2,$3,$4,$5,$6,$7)\",\n        [batch.id, batch.recipeCode, last.A, last.P, last.Q, last.oee, last.rate]);\n      global.set(\"lastOeeWrite\", now);\n    }\n\n    // alarms upsert (recent 25)\n    const log = global.get(\"alarmLog\") || [];\n    for (const e of log.slice(0, 25)) {\n      await pool.query(\n        \"INSERT INTO alarms(id,ts,code,severity,message,acked_at,cleared_at) VALUES($1,to_timestamp($2/1000.0),$3,$4,$5, CASE WHEN $6::bigint IS NULL THEN NULL ELSE to_timestamp($6/1000.0) END, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7/1000.0) END) \" +\n        \"ON CONFLICT (id) DO UPDATE SET acked_at=EXCLUDED.acked_at, cleared_at=EXCLUDED.cleared_at\",\n        [e.id, e.ts, e.code, e.severity, e.message, e.ackedAt || null, e.clearedAt || null]\n      );\n    }\n\n    node.status({ fill: \"green\", shape: \"dot\", text: \"hist OK \" + new Date().toLocaleTimeString(\"es-CO\", { hour12: false }) });\n  } catch (e) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"hist error\" });\n    node.error(\"db_writer: \" + (e && e.message ? e.message : e));\n  }\n})();\n",
+        "func": "(async () => {\n  try {\n    const { Pool } = global.get(\"pg\");\n    let pool = global.get(\"pgpool\");\n    if (!pool) {\n      pool = new Pool({ host: \"postgres\", port: 5432, database: env.get(\"PGDATABASE\") || \"apm\", user: env.get(\"PG_USER\") || \"apm\", password: env.get(\"PG_PASSWORD\") || \"apm\", max: 5, connectionTimeoutMillis: 5000 });\n      global.set(\"pgpool\", pool);\n    }\n    const S = global.get(\"sig\") || {};\n    const batch = global.get(\"batch\") || null;\n    const last = global.get(\"lastOee\") || null;\n    const now = Date.now();\n\n    // tag history\n    const tags = [\"on_maquina_bolsas\", \"count_bolsas\", \"count_bolsas_final_banda\", \"on_envasadora\", \"count_vasos\", \"count_vasos_final_banda\", \"contador_cajas_finales\", \"nEstado\", \"nCiclos\"];\n    const vals = []; const params = []; let i = 1;\n    for (const t of tags) {\n      const x = S[t];\n      if (x) {\n        const v = (typeof x.v === \"boolean\") ? (x.v ? 1 : 0) : Number(x.v);\n        if (isFinite(v)) { vals.push(\"($\" + i + \",$\" + (i + 1) + \")\"); params.push(t); params.push(v); i += 2; }\n      }\n    }\n    if (vals.length) await pool.query(\"INSERT INTO tag_history(tag,value) VALUES \" + vals.join(\",\"), params);\n\n    // batch upsert\n    if (batch) {\n      await pool.query(\n        \"INSERT INTO batches(id,recipe,route,started_at,ended_at,target_units,units_produced,units_packaged,status) \" +\n        \"VALUES($1,$2,$3,to_timestamp($4/1000.0), CASE WHEN $5::bigint IS NULL THEN NULL ELSE to_timestamp($5/1000.0) END, $6,$7,$8,$9) \" +\n        \"ON CONFLICT (id) DO UPDATE SET ended_at=EXCLUDED.ended_at, target_units=EXCLUDED.target_units, units_produced=EXCLUDED.units_produced, units_packaged=EXCLUDED.units_packaged, status=EXCLUDED.status\",\n        [batch.id, batch.recipeCode, batch.route, batch.startedAt, batch.endedAt || null, Math.round(batch.target || 0), Math.round(batch.produced || 0), Math.round(batch.packaged || 0), batch.status]\n      );\n    }\n\n    // oee sample every 30 s while running\n    const lastWrite = global.get(\"lastOeeWrite\") || 0;\n    if (batch && batch.status === \"RUNNING\" && last && (now - lastWrite > 30000)) {\n      await pool.query(\"INSERT INTO oee_samples(batch_id,recipe,availability,performance,quality,oee,rate_u_min) VALUES($1,$2,$3,$4,$5,$6,$7)\",\n        [batch.id, batch.recipeCode, last.A, last.P, last.Q, last.oee, last.rate]);\n      global.set(\"lastOeeWrite\", now);\n    }\n\n    // alarms upsert (recent 25)\n    const log = global.get(\"alarmLog\") || [];\n    for (const e of log.slice(0, 25)) {\n      await pool.query(\n        \"INSERT INTO alarms(id,ts,code,severity,message,acked_at,cleared_at) VALUES($1,to_timestamp($2/1000.0),$3,$4,$5, CASE WHEN $6::bigint IS NULL THEN NULL ELSE to_timestamp($6/1000.0) END, CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp($7/1000.0) END) \" +\n        \"ON CONFLICT (id) DO UPDATE SET acked_at=EXCLUDED.acked_at, cleared_at=EXCLUDED.cleared_at\",\n        [e.id, e.ts, e.code, e.severity, e.message, e.ackedAt || null, e.clearedAt || null]\n      );\n    }\n\n    node.status({ fill: \"green\", shape: \"dot\", text: \"hist OK \" + new Date().toLocaleTimeString(\"es-CO\", { hour12: false }) });\n  } catch (e) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"hist error\" });\n    node.error(\"db_writer: \" + (e && e.message ? e.message : e));\n  }\n})();\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -3205,7 +2979,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "grp_recipe_sel001",
-        "order": 4,
+        "order": 3,
         "width": 4,
         "height": 2,
         "name": "Producto",
@@ -3220,8 +2994,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 300,
-        "y": 1600,
+        "x": 2630,
+        "y": 2330,
         "wires": []
     },
     {
@@ -3229,7 +3003,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "grp_recipe_sel001",
-        "order": 5,
+        "order": 4,
         "width": 2,
         "height": 2,
         "name": "Ruta",
@@ -3244,8 +3018,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 300,
-        "y": 1650,
+        "x": 2630,
+        "y": 2380,
         "wires": []
     },
     {
@@ -3253,7 +3027,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "grp_recipe_sel001",
-        "order": 6,
+        "order": 5,
         "width": 2,
         "height": 2,
         "name": "Llenado",
@@ -3268,32 +3042,8 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 300,
-        "y": 1700,
-        "wires": []
-    },
-    {
-        "id": "rec_kpi_meta0001",
-        "type": "ui-text",
-        "z": "2602aba9d3968a1a",
-        "group": "grp_recipe_sel001",
-        "order": 7,
-        "width": 2,
-        "height": 2,
-        "name": "Meta",
-        "label": "Meta",
-        "format": "{{msg.payload}}",
-        "layout": "col-center",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 300,
-        "y": 1750,
+        "x": 2630,
+        "y": 2430,
         "wires": []
     },
     {
@@ -3301,7 +3051,7 @@
         "type": "ui-text",
         "z": "2602aba9d3968a1a",
         "group": "grp_recipe_sel001",
-        "order": 8,
+        "order": 6,
         "width": 2,
         "height": 2,
         "name": "Vel. referencia",
@@ -3316,100 +3066,20 @@
         "className": "",
         "value": "payload",
         "valueType": "msg",
-        "x": 300,
-        "y": 1800,
+        "x": 2630,
+        "y": 2490,
         "wires": []
-    },
-    {
-        "id": "grp_alarm_comm01",
-        "type": "ui-group",
-        "name": "Alarmas · Comunicaciones",
-        "page": "5cc2965b0df80aba",
-        "width": 6,
-        "height": 1,
-        "order": 2,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_alarm_bags01",
-        "type": "ui-group",
-        "name": "Alarmas · Bolsas",
-        "page": "5cc2965b0df80aba",
-        "width": 6,
-        "height": 1,
-        "order": 3,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_alarm_cups01",
-        "type": "ui-group",
-        "name": "Alarmas · Vasos",
-        "page": "5cc2965b0df80aba",
-        "width": 6,
-        "height": 1,
-        "order": 4,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_alarm_robot1",
-        "type": "ui-group",
-        "name": "Alarmas · Robot",
-        "page": "5cc2965b0df80aba",
-        "width": 6,
-        "height": 1,
-        "order": 5,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
-    },
-    {
-        "id": "grp_alarm_perf01",
-        "type": "ui-group",
-        "name": "Alarmas · Rendimiento",
-        "page": "5cc2965b0df80aba",
-        "width": 6,
-        "height": 1,
-        "order": 6,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": "alarmas"
     },
     {
         "id": "led_comm_nx_0001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_comm01",
         "name": "COMM_NX",
-        "label": "Comunicación NX/PLC",
+        "group": "grp_alarm_comm01",
         "order": 1,
         "width": 6,
         "height": 1,
+        "label": "Comunicación NX/PLC",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3433,20 +3103,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1600,
+        "x": 3030,
+        "y": 1500,
         "wires": []
     },
     {
         "id": "led_comm_robot1",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_comm01",
         "name": "COMM_ROBOT",
-        "label": "Comunicación RobotStudio",
+        "group": "grp_alarm_comm01",
         "order": 2,
         "width": 6,
         "height": 1,
+        "label": "Comunicación RobotStudio",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3470,20 +3140,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1640,
+        "x": 3040,
+        "y": 1540,
         "wires": []
     },
     {
         "id": "led_bag_jam_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_bags01",
         "name": "BAG_JAM",
-        "label": "Atasco línea bolsas",
+        "group": "grp_alarm_bags01",
         "order": 1,
         "width": 6,
         "height": 1,
+        "label": "Atasco línea bolsas",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3507,20 +3177,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1700,
+        "x": 3030,
+        "y": 1580,
         "wires": []
     },
     {
         "id": "led_bag_nop_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_bags01",
         "name": "BAG_NO_PROD",
-        "label": "Bolsas sin producción",
+        "group": "grp_alarm_bags01",
         "order": 2,
         "width": 6,
         "height": 1,
+        "label": "Bolsas sin producción",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3544,20 +3214,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1740,
+        "x": 3030,
+        "y": 1620,
         "wires": []
     },
     {
         "id": "led_cup_jam_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_cups01",
         "name": "CUP_JAM",
-        "label": "Atasco línea vasos",
+        "group": "grp_alarm_cups01",
         "order": 1,
         "width": 6,
         "height": 1,
+        "label": "Atasco línea vasos",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3581,20 +3251,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1800,
+        "x": 3030,
+        "y": 1680,
         "wires": []
     },
     {
         "id": "led_cup_nop_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_cups01",
         "name": "CUP_NO_PROD",
-        "label": "Vasos sin producción",
+        "group": "grp_alarm_cups01",
         "order": 2,
         "width": 6,
         "height": 1,
+        "label": "Vasos sin producción",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3618,20 +3288,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1840,
+        "x": 3030,
+        "y": 1720,
         "wires": []
     },
     {
         "id": "led_robot_f_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_robot1",
         "name": "ROBOT_FAULT",
-        "label": "Falla robot (Parado)",
+        "group": "grp_alarm_robot1",
         "order": 1,
         "width": 6,
         "height": 1,
+        "label": "Falla robot (Parado)",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3655,20 +3325,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1900,
+        "x": 3030,
+        "y": 1780,
         "wires": []
     },
     {
         "id": "led_rate_low_01",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_perf01",
         "name": "RATE_LOW",
-        "label": "Ritmo bajo",
+        "group": "grp_alarm_perf01",
         "order": 1,
         "width": 6,
         "height": 1,
+        "label": "Ritmo bajo",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3692,20 +3362,20 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 1960,
+        "x": 3030,
+        "y": 1840,
         "wires": []
     },
     {
         "id": "led_oee_low_001",
         "type": "ui-led",
         "z": "2602aba9d3968a1a",
-        "group": "grp_alarm_perf01",
         "name": "OEE_LOW",
-        "label": "OEE bajo",
+        "group": "grp_alarm_perf01",
         "order": 2,
         "width": 6,
         "height": 1,
+        "label": "OEE bajo",
         "labelPlacement": "left",
         "labelAlignment": "left",
         "states": [
@@ -3729,8 +3399,120 @@
         "shape": "circle",
         "showBorder": true,
         "showGlow": true,
-        "x": 400,
-        "y": 2000,
+        "x": 3030,
+        "y": 1880,
         "wires": []
+    },
+    {
+        "id": "rec_meta_input0001",
+        "type": "ui-number-input",
+        "z": "2602aba9d3968a1a",
+        "group": "grp_recipe_sel001",
+        "name": "Meta receta",
+        "label": "Meta (u)",
+        "order": 7,
+        "width": 2,
+        "height": 2,
+        "topic": "topic",
+        "topicType": "msg",
+        "min": 1,
+        "max": 100000,
+        "step": 1,
+        "tooltip": "Unidades objetivo del lote",
+        "delay": 300,
+        "passthru": true,
+        "sendOnDelay": false,
+        "sendOnBlur": true,
+        "sendOnEnter": true,
+        "className": "",
+        "x": 2640,
+        "y": 2530,
+        "wires": [
+            [
+                "store_target_fn0001"
+            ]
+        ]
+    },
+    {
+        "id": "store_target_fn0001",
+        "type": "function",
+        "z": "2602aba9d3968a1a",
+        "name": "Guardar meta receta",
+        "func": "const t = Number(msg.payload);\nif (isFinite(t) && t > 0) {\n  global.set(\"recipeTarget\", Math.round(t));\n  node.status({ fill: \"blue\", shape: \"dot\", text: \"meta \" + Math.round(t) + \" u\" });\n}\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2850,
+        "y": 2530,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "uicontrol_route01",
+        "type": "ui-control",
+        "z": "2602aba9d3968a1a",
+        "name": "Vista por ruta",
+        "ui": "642bc252a7e933e3",
+        "events": "none",
+        "outputs": 0,
+        "inputMode": "payload",
+        "actions": [],
+        "x": 2730,
+        "y": 2700,
+        "wires": []
+    },
+    {
+        "id": "tally_op_000001",
+        "type": "ui-template",
+        "z": "2602aba9d3968a1a",
+        "group": "grp_estado_000001",
+        "page": "",
+        "ui": "",
+        "name": "Tally alarmas (Operación)",
+        "order": 4,
+        "width": 12,
+        "height": 1,
+        "head": "",
+        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:radial-gradient(#ffffff59,#ffffff00 70%),#ef4444;box-shadow:0 0 12px #ef4444}\n.at-amber{background:radial-gradient(#ffffff59,#ffffff00 70%),#f59e0b;box-shadow:0 0 12px #f59e0b}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#e6f7fb;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:rgba(230,247,251,.55)}\n</style>",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 3050,
+        "y": 1340,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "tally_alarm_0001",
+        "type": "ui-template",
+        "z": "2602aba9d3968a1a",
+        "group": "grp_alarm_sum0001",
+        "page": "",
+        "ui": "",
+        "name": "Tally alarmas (Alarmas)",
+        "order": 1,
+        "width": 8,
+        "height": 2,
+        "head": "",
+        "format": "<template>\n  <div class=\"alarm-tally\">\n    <div class=\"at-cell\">\n      <span class=\"at-led at-red\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.criticas }}</span><span class=\"at-lbl\">Críticas</span></div>\n    </div>\n    <div class=\"at-cell\">\n      <span class=\"at-led at-amber\"></span>\n      <div class=\"at-txt\"><span class=\"at-num\">{{ msg.payload.advertencias }}</span><span class=\"at-lbl\">Advertencias</span></div>\n    </div>\n  </div>\n</template>\n<style>\n.alarm-tally{display:flex;gap:28px;justify-content:center;align-items:center;width:100%;padding:4px 0}\n.at-cell{display:flex;align-items:center;gap:12px}\n.at-led{width:18px;height:18px;border-radius:50%;flex:0 0 auto}\n.at-red{background:radial-gradient(#ffffff59,#ffffff00 70%),#ef4444;box-shadow:0 0 12px #ef4444}\n.at-amber{background:radial-gradient(#ffffff59,#ffffff00 70%),#f59e0b;box-shadow:0 0 12px #f59e0b}\n.at-txt{display:flex;flex-direction:column;line-height:1.05}\n.at-num{font-size:1.5rem;font-weight:800;color:#e6f7fb;font-variant-numeric:tabular-nums}\n.at-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:rgba(230,247,251,.55)}\n</style>",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 3050,
+        "y": 1440,
+        "wires": [
+            []
+        ]
     }
 ]
