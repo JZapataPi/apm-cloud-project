@@ -71,5 +71,71 @@ services:
       timeout: 5s
       retries: 20
 
+  # --------------------------------------------------------------------------
+  # Cremia MES/ERP: backend (FastAPI) and frontend (nginx), each in its own
+  # container. The backend uses the same `postgres` database as the SCADA; its
+  # tables (ordenes, recetas_maestras, lotes_material, ...) do not clash with the
+  # SCADA tables (batches, recipes, alarms, ...).
+  # Images are built locally (`pull_policy: build`): there is nothing to pull.
+  # --------------------------------------------------------------------------
+  mes-api:
+    build: ./mes/backend
+    pull_policy: build
+    container_name: apm-cloud-mes-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Bogota}
+      MES_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-apm}:${POSTGRES_PASSWORD:-apm}@postgres:5432/${POSTGRES_DB:-apm}
+      # Defaults are for local development only: set real values in the ECS .env.
+      MES_SECRET_KEY: ${MES_SECRET_KEY:-desarrollo-cambiar-en-la-nube}
+      MES_API_KEY: ${MES_API_KEY:-}
+      MES_ADMIN_PASSWORD: ${MES_ADMIN_PASSWORD:-cremia2026}
+      MES_DEMO_PASSWORD: ${MES_DEMO_PASSWORD:-demo2026}
+      MES_SEED_DEMO: ${MES_SEED_DEMO:-true}
+      MES_COOKIE_SEGURA: ${MES_COOKIE_SEGURA:-false}
+    # No published port: the frontend (nginx) and Node-RED reach it by name.
+
+  mes-web:
+    build: ./mes/frontend
+    pull_policy: build
+    container_name: apm-cloud-mes-web
+    restart: unless-stopped
+    depends_on:
+      mes-api:
+        condition: service_healthy
+    ports:
+      # localhost only, like the Node-RED editor: http://localhost:8080
+      # On the ECS publish it with the `publico` profile (HTTPS) or an SSH tunnel.
+      - "127.0.0.1:8080:8080"
+
+  # --------------------------------------------------------------------------
+  # Public HTTPS entry point (only on the ECS):
+  #     docker compose --profile publico up -d
+  # Serves the MES/ERP at / and the SCADA dashboard at /dashboard. Opens ports
+  # 80/443; the ECS security group must allow them.
+  # --------------------------------------------------------------------------
+  proxy:
+    image: caddy:2.8.4-alpine
+    container_name: apm-cloud-proxy
+    restart: unless-stopped
+    profiles: ["publico"]
+    depends_on:
+      - mes-web
+      - node-red
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   postgres-data:
+  caddy_data:
+  caddy_config:

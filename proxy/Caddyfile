@@ -1,0 +1,27 @@
+# Public entry point on the ECS (HTTPS with automatic Let's Encrypt certificates).
+#
+# DOMINIO comes from .env. Without a registered domain, use the ECS public IP
+# with sslip.io, e.g. 203-0-113-10.sslip.io (resolves to 203.0.113.10).
+#
+# - /dashboard  -> Node-RED Dashboard 2 (SCADA screens, read and operate)
+# - everything else -> Cremia MES/ERP (mes-web, which forwards /api to mes-api)
+#
+# The Node-RED editor is NOT published: it stays on 127.0.0.1:1880 and is
+# reached through an SSH tunnel.
+{$DOMINIO} {
+	encode gzip
+
+	@scada path /dashboard /dashboard/*
+	handle @scada {
+		reverse_proxy node-red:1880
+	}
+
+	handle {
+		reverse_proxy mes-web:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
