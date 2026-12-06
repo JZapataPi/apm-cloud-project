@@ -4,26 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cremia MES/ERP · La Hacienda</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 20C121 59 160 86 160 125a60 60 0 0 1-120 0c0-39 39-66 60-105z' fill='%230b4f6c'/%3E%3Ccircle cx='100' cy='119' r='12' fill='%233aa6c9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <header id="barra" hidden>
-    <div class="marca">Cremia <span>MES/ERP</span></div>
+  <aside id="barra" hidden>
+    <a class="marca" href="#/tablero" aria-label="Cremia MES/ERP, ir al tablero">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M100 20C121 59 160 86 160 125a60 60 0 0 1-120 0c0-39 39-66 60-105z" fill="#3aa6c9"/>
+        <circle cx="100" cy="119" r="25.5" fill="#082f40"/>
+        <g fill="#082f40">
+          <rect x="122.5" y="113" width="12" height="12"/>
+          <rect x="114.2" y="133.2" width="12" height="12" transform="rotate(45 120.2 139.2)"/>
+          <rect x="94" y="141.5" width="12" height="12"/>
+          <rect x="73.8" y="133.2" width="12" height="12" transform="rotate(135 79.8 139.2)"/>
+          <rect x="65.5" y="113" width="12" height="12"/>
+          <rect x="73.8" y="92.8" width="12" height="12" transform="rotate(225 79.8 98.8)"/>
+          <rect x="94" y="84.5" width="12" height="12"/>
+          <rect x="114.2" y="92.8" width="12" height="12" transform="rotate(315 120.2 98.8)"/>
+        </g>
+        <circle cx="100" cy="119" r="12" fill="#f6f1e3"/>
+      </svg>
+      <span><b>Cremia</b><small>MES / ERP · La Hacienda</small></span>
+    </a>
     <nav id="menu">
-      <a href="#/tablero">Tablero</a>
-      <a href="#/plan">Plan</a>
-      <a href="#/ordenes">Órdenes y lotes</a>
-      <a href="#/recetas">Recetas</a>
-      <a href="#/leche">Leche</a>
-      <a href="#/inventario">Inventario</a>
-      <a href="#/compras">Compras</a>
-      <a href="#/pedidos">Pedidos</a>
-      <a href="#/reportes">Reportes</a>
-      <a href="#/instrumentos">Instrumentos</a>
-      <a href="#/auditoria" data-permiso="auditoria">Auditoría</a>
+      <div class="grupo"><span>Producción</span>
+        <a href="#/tablero">Tablero</a>
+        <a href="#/plan">Plan semanal</a>
+        <a href="#/ordenes">Órdenes y lotes</a>
+        <a href="#/recetas">Recetas</a>
+      </div>
+      <div class="grupo"><span>Calidad</span>
+        <a href="#/leche">Recepción de leche</a>
+        <a href="#/instrumentos">Instrumentos</a>
+      </div>
+      <div class="grupo"><span>Logística</span>
+        <a href="#/inventario">Inventario</a>
+        <a href="#/compras">Compras</a>
+        <a href="#/pedidos">Pedidos y despacho</a>
+      </div>
+      <div class="grupo"><span>Gestión</span>
+        <a href="#/reportes">Reportes</a>
+        <a href="#/auditoria" data-permiso="auditoria">Auditoría</a>
+      </div>
     </nav>
-    <div class="usuario"><span id="quien"></span> <button id="salir" class="sec">Salir</button></div>
-  </header>
+    <div class="usuario"><span id="quien"></span><button id="salir" class="sec">Salir</button></div>
+  </aside>
   <main id="vista"></main>
   <div id="aviso" role="status" hidden></div>
   <script src="app.js"></script>

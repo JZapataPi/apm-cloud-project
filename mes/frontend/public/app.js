@@ -76,11 +76,23 @@ function enlazarFilas(raiz, filas, alClic) {
 
 async function vLogin() {
   $("#barra").hidden = true;
+  document.body.classList.add("sin-sesion");
   vista.innerHTML = `
-    <div class="panel login">
-      <h1>Cremia MES/ERP</h1>
-      <p class="sub">Línea de yogur · La Hacienda</p>
+    <div class="login">
+      <div class="marca-login">
+        <div>
+          ${$(".marca svg").outerHTML}
+          <h1>Cremia MES/ERP</h1>
+          <p>Ejecución y gestión de la producción de la línea de yogur de La Hacienda.</p>
+        </div>
+        <ul>
+          <li>Recetas ISA-88 y registro electrónico de lote</li>
+          <li>OEE, paradas y rechazos desde la planta</li>
+          <li>Inventario FEFO, compras y despacho</li>
+        </ul>
+      </div>
       <form id="f">
+        <h2>Iniciar sesión</h2>
         <label>Usuario <input name="usuario" autocomplete="username" required autofocus></label>
         <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>
         <button>Entrar</button>
@@ -117,7 +129,7 @@ async function vTablero() {
         { t: "Indicador", f: (r) => esc(r.nombre) },
         { t: "Actual", num: 1, f: (r) => indicador(r.valor, r.unidad) },
         { t: "Meta", num: 1, f: (r) => `${r.sentido === "menor" ? "≤ " : "≥ "}${indicador(r.meta, r.unidad)}` },
-        { t: "", f: (r) => (r.cumple === null ? `<span class="vacio">sin datos</span>` : r.cumple ? `<span class="ok">Cumple</span>` : `<span class="no">Por debajo</span>`) }],
+        { t: "", f: (r) => (r.cumple === null ? `<span class="vacio">sin datos</span>` : r.cumple ? `<span class="estado liberado">Cumple</span>` : `<span class="estado retenido">Por debajo</span>`) }],
         t.indicadores.filas)}</section>
       <section class="panel"><h2>Paradas del envasado por causa</h2>${pareto(t.indicadores.paradas_por_causa)}
         <h2 style="margin-top:16px">Unidades rechazadas por causa</h2>${pareto(t.indicadores.rechazos_por_causa.map((r) => ({ nombre: r.nombre, minutos: r.cantidad })), "und")}
@@ -150,7 +162,7 @@ async function vTablero() {
   enlazarFilas($("#ult"), t.ultimos_lotes, (o) => (location.hash = `#/lote/${o.codigo}`));
 }
 
-const indicador = (v, unidad) => (unidad === "%" ? pct(v) : v === null || v === undefined ? "—" : `${num(v, 1)} ${esc(unidad)}`);
+const indicador = (v, unidad) => (unidad === "%" ? pct(v) : v === null || v === undefined ? "—" : `${num(v, unidad === "lotes" ? 1 : 0)} ${esc(unidad)}`);
 
 // Diagrama de Pareto sencillo: minutos de parada por causa, de mayor a menor.
 function pareto(filas, unidad = "min") {
@@ -262,7 +274,7 @@ async function vLote(codigo) {
     <div class="dos">
       <section class="panel"><h2>Liberación por registro de proceso</h2>${tabla([
         { t: "Criterio", f: (c) => esc(c.criterio) }, { t: "Valor", f: (c) => esc(c.detalle) },
-        { t: "", f: (c) => (c.cumple ? `<span class="ok">Cumple</span>` : `<span class="no">Pendiente</span>`) }], o.criterios)}
+        { t: "", f: (c) => (c.cumple ? `<span class="estado liberado">Cumple</span>` : `<span class="estado retenido">Pendiente</span>`) }], o.criterios)}
         ${puede("lote_medir") && !["liberado", "cerrado"].includes(o.estado) ? `
         <form id="fm" class="fila" style="margin-top:12px">
           <label>Medición <select name="nombre">${MEDICIONES.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
@@ -697,6 +709,7 @@ async function enrutar() {
     return vLogin();
   }
   $("#barra").hidden = false;
+  document.body.classList.remove("sin-sesion");
   $("#quien").textContent = `${usuario.nombre} · ${usuario.rol_nombre}`;
   document.querySelectorAll("#menu a").forEach((a) => {
     a.classList.toggle("activo", hash.startsWith(a.getAttribute("href")));

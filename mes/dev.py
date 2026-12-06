@@ -20,6 +20,15 @@ os.environ.setdefault("MES_API_KEY", "clave-desarrollo")
 
 from app.main import app  # noqa: E402
 
+@app.middleware("http")
+async def misma_politica_que_nginx(request, call_next):
+    """La misma política de seguridad de contenido de frontend/nginx.conf, para ver en local lo que bloquearía."""
+    respuesta = await call_next(request)
+    respuesta.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'")
+    return respuesta
+
+
 app.mount("/", StaticFiles(directory=AQUI / "frontend" / "public", html=True), name="frontend")
 
 if __name__ == "__main__":
