@@ -1,10 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
+import { getDemoInfo } from '../api/endpoints';
+import type { Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import { TENANT_NAME } from '../lib/config';
+
+const DEMO_HINT: Record<Role, string> = {
+  admin: 'Todo, incluidas recetas y usuarios',
+  operador: 'Órdenes, inventario, compras y ventas',
+  calidad: 'Controles de calidad y recepción de leche',
+};
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -22,7 +31,7 @@ function validate(email: string, password: string): Errors {
 }
 
 export default function LoginPage() {
-  const { status, login } = useAuth();
+  const { status, login, loginAs } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,7 +43,30 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const demo = useQuery({
+    queryKey: ['auth', 'demo'],
+    queryFn: ({ signal }) => getDemoInfo(signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const demoRoles = demo.data?.enabled ? demo.data.roles : [];
+
   if (status === 'authenticated') return <Navigate to={from} replace />;
+
+  const enterAs = async (role: Role) => {
+    setFormError(null);
+    setPending(true);
+    try {
+      const user = await loginAs(role);
+      toast.success(`Bienvenido, ${user.name || user.email}.`);
+      navigate(from, { replace: true });
+    } catch (err) {
+      const message = errorMessage(err);
+      setFormError(message);
+      toast.error(message);
+      setPending(false);
+    }
+  };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -95,10 +127,36 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {demoRoles.length > 0 ? (
+            <section className="demo-access" aria-labelledby="demo-title">
+              <h1 id="demo-title" style={{ fontSize: 'var(--text-lg)' }}>
+                Acceso de demostración
+              </h1>
+              <p className="demo-access__note">Entre con un rol, sin contraseña.</p>
+              <div className="demo-access__roles">
+                {demoRoles.map((r) => (
+                  <button key={r.role} type="button" className="demo-role" onClick={() => void enterAs(r.role)} disabled={pending}>
+                    <strong>{r.name}</strong>
+                    <span>{DEMO_HINT[r.role]}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="demo-access__divider">
+                <span>o con su cuenta</span>
+              </p>
+            </section>
+          ) : null}
+
           <form onSubmit={onSubmit} noValidate aria-labelledby="login-title">
-            <h1 id="login-title" style={{ fontSize: 'var(--text-lg)' }}>
-              Iniciar sesión
-            </h1>
+            {demoRoles.length > 0 ? (
+              <h2 id="login-title" className="visually-hidden">
+                Iniciar sesión con correo
+              </h2>
+            ) : (
+              <h1 id="login-title" style={{ fontSize: 'var(--text-lg)' }}>
+                Iniciar sesión
+              </h1>
+            )}
             {formError ? (
               <div className="notice notice--danger" role="alert">
                 <Icon name="alert" />

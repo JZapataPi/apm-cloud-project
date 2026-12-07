@@ -108,5 +108,6 @@ def stock(db: DbSession, _user: CurrentUser) -> StockOut:
 def consume_batch(batch_id: str, db: DbSession, user: OperatorUser) -> ConsumeBatchResult:
     """Crea salidas por cada línea del BOM escaladas por unidades producidas / meta, con
     `ref` = id del lote. Rechaza con 409 si ya existen salidas con esa referencia y con 400
-    si el lote sigue en curso o falta stock."""
+    si el lote sigue en curso o falta stock. Si existe el ítem PT-<receta>, las unidades
+    empacadas del lote entran como producto terminado (movimiento IN con la misma ref)."""
     return service.consume_batch(db, batch_id, user.email)

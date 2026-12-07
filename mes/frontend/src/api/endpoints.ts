@@ -1,6 +1,25 @@
 import { apiFetch, type QueryParams } from './client';
 import type {
   Alarm,
+  Customer,
+  CustomerIn,
+  DemoInfo,
+  ErpSummary,
+  MilkLimits,
+  MilkReception,
+  MilkReceptionCreate,
+  PurchaseOrder,
+  PurchaseOrderCreate,
+  PurchaseOrderDetail,
+  PurchaseStatus,
+  PurchaseSuggestion,
+  Role,
+  SalesOrder,
+  SalesOrderCreate,
+  SalesOrderDetail,
+  SalesStatus,
+  Supplier,
+  SupplierIn,
   Batch,
   BatchDetail,
   ConsumeBatchResult,
@@ -166,3 +185,69 @@ export const getProductionReport = (query: QueryParams, signal?: Signal) =>
 
 export const getOrdersReport = (query: QueryParams, signal?: Signal) =>
   apiFetch<ReportOut<OrdersReportRow>>('/api/reports/orders', { query, signal });
+
+// ---- demo access -------------------------------------------------------------
+
+export const getDemoInfo = (signal?: Signal) => apiFetch<DemoInfo>('/api/auth/demo', { signal });
+
+export const demoLogin = (role: Role) =>
+  apiFetch<TokenOut>('/api/auth/demo-login', { method: 'POST', body: { role } });
+
+// ---- ERP: purchasing ---------------------------------------------------------
+
+export const getErpSummary = (signal?: Signal) => apiFetch<ErpSummary>('/api/erp/summary', { signal });
+
+export const listSuppliers = (query: QueryParams, signal?: Signal) =>
+  apiFetch<Supplier[]>('/api/purchasing/suppliers', { query, signal });
+
+export const createSupplier = (body: SupplierIn) =>
+  apiFetch<Supplier>('/api/purchasing/suppliers', { method: 'POST', body });
+
+export const updateSupplier = (id: number, body: SupplierIn) =>
+  apiFetch<Supplier>(`/api/purchasing/suppliers/${id}`, { method: 'PUT', body });
+
+export const listPurchaseOrders = (query: QueryParams, signal?: Signal) =>
+  apiFetch<Page<PurchaseOrder>>('/api/purchasing/orders', { query, signal });
+
+export const getPurchaseOrder = (id: number, signal?: Signal) =>
+  apiFetch<PurchaseOrderDetail>(`/api/purchasing/orders/${id}`, { signal });
+
+export const createPurchaseOrder = (body: PurchaseOrderCreate) =>
+  apiFetch<PurchaseOrderDetail>('/api/purchasing/orders', { method: 'POST', body });
+
+export const changePurchaseStatus = (id: number, status: PurchaseStatus) =>
+  apiFetch<PurchaseOrderDetail>(`/api/purchasing/orders/${id}/status`, { method: 'PATCH', body: { status } });
+
+export const getPurchaseSuggestions = (signal?: Signal) =>
+  apiFetch<PurchaseSuggestion[]>('/api/purchasing/suggestions', { signal });
+
+export const getMilkLimits = (signal?: Signal) => apiFetch<MilkLimits>('/api/purchasing/milk/limits', { signal });
+
+export const listMilkReceptions = (query: QueryParams, signal?: Signal) =>
+  apiFetch<Page<MilkReception>>('/api/purchasing/milk', { query, signal });
+
+export const createMilkReception = (body: MilkReceptionCreate) =>
+  apiFetch<MilkReception>('/api/purchasing/milk', { method: 'POST', body });
+
+// ---- ERP: sales --------------------------------------------------------------
+
+export const listCustomers = (query: QueryParams, signal?: Signal) =>
+  apiFetch<Customer[]>('/api/sales/customers', { query, signal });
+
+export const createCustomer = (body: CustomerIn) =>
+  apiFetch<Customer>('/api/sales/customers', { method: 'POST', body });
+
+export const updateCustomer = (id: number, body: CustomerIn) =>
+  apiFetch<Customer>(`/api/sales/customers/${id}`, { method: 'PUT', body });
+
+export const listSalesOrders = (query: QueryParams, signal?: Signal) =>
+  apiFetch<Page<SalesOrder>>('/api/sales/orders', { query, signal });
+
+export const getSalesOrder = (id: number, signal?: Signal) =>
+  apiFetch<SalesOrderDetail>(`/api/sales/orders/${id}`, { signal });
+
+export const createSalesOrder = (body: SalesOrderCreate) =>
+  apiFetch<SalesOrderDetail>('/api/sales/orders', { method: 'POST', body });
+
+export const changeSalesStatus = (id: number, status: SalesStatus) =>
+  apiFetch<SalesOrderDetail>(`/api/sales/orders/${id}/status`, { method: 'PATCH', body: { status } });

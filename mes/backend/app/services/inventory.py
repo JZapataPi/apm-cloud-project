@@ -85,6 +85,19 @@ def stock_value(current_stock: Any, unit_cost: Any) -> Decimal | None:
     return to_decimal(current_stock or 0) * to_decimal(unit_cost)
 
 
+def finished_goods_sku(recipe_code: str) -> str:
+    """Inventory SKU of the finished product of a recipe (YB-200 -> PT-YB-200)."""
+    return f"PT-{recipe_code}"
+
+
+def finished_goods_qty(units_produced: Any, units_packaged: Any) -> Decimal:
+    """Units that enter finished-goods stock: the packaged ones, else the produced ones."""
+    packaged = to_decimal(units_packaged or 0)
+    if packaged > 0:
+        return packaged
+    return max(to_decimal(units_produced or 0), Decimal("0"))
+
+
 # --------------------------------------------------------------------------- #
 # Database operations
 # --------------------------------------------------------------------------- #
@@ -392,12 +405,18 @@ def consume_batch(db: Session, batch_id: str, user_email: str) -> ConsumeBatchRe
         if not components:
             raise DomainError(f"La receta {batch.recipe} no tiene lista de materiales (BOM).")
 
+        # Finished-goods item of this recipe (PT-<recipe>), if it exists in inventory.
+        finished_id = db.scalar(
+            select(InventoryItem.id).where(InventoryItem.sku == finished_goods_sku(batch.recipe))
+        )
+        lock_ids = [c.item_id for c in components] + ([finished_id] if finished_id else [])
+
         # Lock items in id order (deterministic) to avoid deadlocks.
         items = {
             i.id: i
             for i in db.execute(
                 select(InventoryItem)
-                .where(InventoryItem.id.in_([c.item_id for c in components]))
+                .where(InventoryItem.id.in_(lock_ids))
                 .order_by(InventoryItem.id)
                 .with_for_update()
                 .execution_options(populate_existing=True)
@@ -427,6 +446,22 @@ def consume_batch(db: Session, batch_id: str, user_email: str) -> ConsumeBatchRe
                 type="OUT",
                 quantity=qty,
                 reason=f"Consumo teórico lote {batch_id}",
+                ref=batch_id,
+                created_by=user_email,
+            )
+            db.add(m)
+            movements.append((m, item))
+        # Production receipt: the packaged units enter finished-goods stock, so the
+        # sales module can dispatch them.
+        finished_qty = finished_goods_qty(batch.units_produced, batch.units_packaged)
+        if finished_id and finished_qty > 0:
+            item = items[finished_id]
+            item.current_stock = apply_movement(item.current_stock, "IN", finished_qty)
+            m = StockMovement(
+                item_id=item.id,
+                type="IN",
+                quantity=finished_qty,
+                reason=f"Producción lote {batch_id}",
                 ref=batch_id,
                 created_by=user_email,
             )

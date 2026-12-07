@@ -517,3 +517,167 @@ export interface OrdersReportRow {
   waste_pct: number | null;
   on_time: boolean | null;
 }
+
+// ---- demo access -------------------------------------------------------------
+
+export interface DemoInfo {
+  enabled: boolean;
+  roles: { role: Role; name: string }[];
+}
+
+// ---- ERP: purchasing and sales ----------------------------------------------
+
+export type SupplierKind = 'leche' | 'insumos' | 'empaques';
+export type CustomerChannel = 'supermercado' | 'tienda' | 'institucional' | 'distribuidor';
+export type PurchaseStatus = 'DRAFT' | 'SENT' | 'RECEIVED' | 'CANCELLED';
+export type SalesStatus = 'PENDING' | 'DISPATCHED' | 'CANCELLED';
+export type MilkResult = 'ACEPTADA' | 'RECHAZADA';
+
+export interface Supplier {
+  id: number;
+  name: string;
+  tax_id: string | null;
+  kind: SupplierKind;
+  contact: string | null;
+  phone: string | null;
+  city: string | null;
+  is_active: boolean;
+}
+
+export type SupplierIn = Omit<Supplier, 'id'>;
+
+export interface Customer {
+  id: number;
+  name: string;
+  tax_id: string | null;
+  channel: CustomerChannel;
+  city: string | null;
+  contact: string | null;
+  is_active: boolean;
+}
+
+export type CustomerIn = Omit<Customer, 'id'>;
+
+export interface DocLine {
+  item_id: number;
+  sku: string;
+  item_name: string;
+  uom: string;
+  quantity: number;
+  unit_value: number | null;
+  subtotal: number | null;
+  current_stock: number;
+}
+
+export interface PurchaseOrder {
+  id: number;
+  code: string;
+  supplier_id: number;
+  supplier_name: string;
+  status: PurchaseStatus;
+  expected_date: string | null;
+  notes: string | null;
+  created_at: string;
+  received_at: string | null;
+  created_by: string | null;
+  line_count: number;
+  total: number | null;
+}
+
+export interface PurchaseOrderDetail extends PurchaseOrder {
+  lines: DocLine[];
+  allowed_transitions: PurchaseStatus[];
+}
+
+export interface PurchaseOrderCreate {
+  supplier_id: number;
+  expected_date: string | null;
+  notes: string | null;
+  lines: { item_id: number; quantity: number; unit_cost: number | null }[];
+}
+
+export interface PurchaseSuggestion {
+  item_id: number;
+  sku: string;
+  item_name: string;
+  uom: string;
+  category: Category;
+  current_stock: number;
+  min_stock: number;
+  suggested_qty: number;
+  unit_cost: number | null;
+}
+
+export interface MilkReception {
+  id: number;
+  code: string;
+  supplier_id: number;
+  supplier_name: string;
+  received_at: string;
+  liters: number;
+  temperature: number;
+  acidity_th: number;
+  fat_pct: number | null;
+  density: number | null;
+  antibiotics: boolean;
+  result: MilkResult;
+  reasons: string | null;
+  notes: string | null;
+  created_by: string | null;
+}
+
+export interface MilkReceptionCreate {
+  supplier_id: number;
+  liters: number;
+  temperature: number;
+  acidity_th: number;
+  fat_pct: number | null;
+  density: number | null;
+  antibiotics: boolean;
+  notes: string | null;
+}
+
+export interface MilkLimits {
+  temperature_max: number;
+  acidity_min: number;
+  acidity_max: number;
+  fat_min: number;
+  density_min: number;
+  density_max: number;
+}
+
+export interface SalesOrder {
+  id: number;
+  code: string;
+  customer_id: number;
+  customer_name: string;
+  status: SalesStatus;
+  due_date: string | null;
+  notes: string | null;
+  created_at: string;
+  dispatched_at: string | null;
+  created_by: string | null;
+  line_count: number;
+  total: number | null;
+}
+
+export interface SalesOrderDetail extends SalesOrder {
+  lines: DocLine[];
+  can_dispatch: boolean;
+  missing: string[];
+}
+
+export interface SalesOrderCreate {
+  customer_id: number;
+  due_date: string | null;
+  notes: string | null;
+  lines: { item_id: number; quantity: number; unit_price: number | null }[];
+}
+
+export interface ErpSummary {
+  open_purchase_orders: number;
+  pending_sales_orders: number;
+  milk_liters_7d: number;
+  milk_rejected_7d: number;
+  low_stock_items: number;
+}

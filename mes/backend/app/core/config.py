@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     admin_email: str = "admin@hacienda.local"
     admin_password: str = ""
     admin_name: str = "Administrador"
+    # Demo access: the login page shows one button per role (admin, operador,
+    # calidad) that signs in without a password. Meant for the local demo; set
+    # DEMO_ACCESS=false wherever the MES is reachable by other people.
+    demo_access: bool = True
 
     # HTTP.
     cors_origins: str = "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173"

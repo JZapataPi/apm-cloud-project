@@ -1,4 +1,5 @@
-"""Idempotent seed data: admin user, inventory items and BOM (recipe_components).
+"""Idempotent seed data: admin and demo users, inventory items, BOM (recipe_components),
+suppliers and customers.
 
 Runs at startup after schema creation. Never inserts or modifies recipes (the
 SCADA owns them) and never overwrites existing rows.
@@ -17,9 +18,34 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.models import InventoryItem, Recipe, RecipeComponent, StockMovement, User
+from app.models import Customer, InventoryItem, Recipe, RecipeComponent, StockMovement, Supplier, User
 
 logger = logging.getLogger("mes.seed")
+
+# Users behind the demo-access buttons of the login page (DEMO_ACCESS=true). The
+# admin button uses ADMIN_EMAIL; the other two are created with a random password.
+DEMO_USERS: dict[str, tuple[str | None, str]] = {
+    "admin": (None, "Administrador"),
+    "operador": ("operador@hacienda.local", "Operador de línea"),
+    "calidad": ("calidad@hacienda.local", "Analista de calidad"),
+}
+
+# name, tax_id (NIT), kind, contact, phone, city
+SUPPLIERS = [
+    ("Asociación de Lecheros de San Pedro", "900.412.118-3", "leche", "Gloria Restrepo", "604 322 1180", "San Pedro de los Milagros"),
+    ("Finca El Recreo", "71.654.902-1", "leche", "Hernán Ospina", "310 455 7821", "Entrerríos"),
+    ("Hacienda La Esperanza", "900.877.230-5", "leche", "Marta Cárdenas", "311 602 4410", "Belmira"),
+    ("Insumos Lácteos del Valle S.A.S.", "901.233.674-8", "insumos", "Camilo Arango", "602 485 9020", "Cali"),
+    ("Empaques Flexibles Andinos S.A.S.", "800.566.091-2", "empaques", "Paula Giraldo", "604 448 3355", "Itagüí"),
+]
+
+# name, tax_id, channel, city, contact
+CUSTOMERS = [
+    ("Supermercados La Montaña", "890.900.608-9", "supermercado", "Medellín", "Compras lácteos"),
+    ("Distribuidora Lácteos del Norte", "901.118.452-0", "distribuidor", "Bello", "Andrés Molina"),
+    ("Tiendas Don Pacho", "71.390.224-6", "tienda", "Envigado", "Francisco Ruiz"),
+    ("Restaurante Escolar Municipal", "890.980.040-8", "institucional", "Rionegro", "Secretaría de Educación"),
+]
 
 D = Decimal
 
@@ -174,7 +200,58 @@ def seed_bom(db: Session) -> None:
     db.commit()
 
 
+def seed_demo_users(db: Session) -> None:
+    if not get_settings().demo_access:
+        return
+    created = 0
+    for role, (email, name) in DEMO_USERS.items():
+        if email is None:
+            continue
+        exists = db.scalar(select(User.id).where(func.lower(User.email) == email))
+        if exists is not None:
+            continue
+        db.add(
+            User(
+                email=email,
+                name=name,
+                password_hash=hash_password(secrets.token_urlsafe(16)),
+                role=role,
+                is_active=True,
+            )
+        )
+        created += 1
+    db.commit()
+    if created:
+        logger.info("Usuarios de demostración creados: %d.", created)
+
+
+def seed_partners(db: Session) -> None:
+    db.execute(
+        pg_insert(Supplier)
+        .values(
+            [
+                {"name": n, "tax_id": t, "kind": k, "contact": c, "phone": p, "city": city}
+                for n, t, k, c, p, city in SUPPLIERS
+            ]
+        )
+        .on_conflict_do_nothing(index_elements=["name"])
+    )
+    db.execute(
+        pg_insert(Customer)
+        .values(
+            [
+                {"name": n, "tax_id": t, "channel": ch, "city": city, "contact": c}
+                for n, t, ch, city, c in CUSTOMERS
+            ]
+        )
+        .on_conflict_do_nothing(index_elements=["name"])
+    )
+    db.commit()
+
+
 def run_seed(db: Session) -> None:
     seed_admin(db)
+    seed_demo_users(db)
+    seed_partners(db)
     seed_inventory(db)
     seed_bom(db)

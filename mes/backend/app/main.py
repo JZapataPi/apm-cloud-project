@@ -16,6 +16,7 @@ from app.api import (
     auth,
     batches,
     dashboard,
+    erp,
     health,
     inventory,
     production_orders,
@@ -58,7 +59,8 @@ API del **MES/ERP ligero** de *Cremia Automations* para **Planta la Hacienda**.
 
 - Lee la producción real desde la PostgreSQL compartida con el SCADA (Node-RED):
   `batches`, `oee_samples`, `alarms`, `tag_history`, `recipes`.
-- Gestiona tablas propias: órdenes de producción, inventario, BOM, calidad y usuarios.
+- Gestiona tablas propias: órdenes de producción, inventario, BOM, calidad, usuarios,
+  compras (proveedores, órdenes de compra, recepción de leche) y ventas (clientes, pedidos).
 - **No envía comandos** a la planta ni publica en MQTT: el control de línea es del SCADA.
 
 Autenticación: JWT Bearer. Use `POST /api/auth/login` (JSON) o el botón *Authorize*
@@ -77,6 +79,8 @@ TAGS = [
     {"name": "Órdenes de producción", "description": "Planificación MES y vínculo con lotes reales."},
     {"name": "Lotes", "description": "Lotes del SCADA y trazabilidad."},
     {"name": "Inventario", "description": "Ítems, movimientos y stock (ERP ligero)."},
+    {"name": "Compras", "description": "Proveedores, órdenes de compra y recepción de leche cruda."},
+    {"name": "Ventas", "description": "Clientes, pedidos y despachos de producto terminado."},
     {"name": "Calidad", "description": "Controles de calidad por lote."},
     {"name": "Alarmas", "description": "Alarmas del SCADA (solo lectura)."},
     {"name": "Reportes", "description": "OEE, producción y cumplimiento; exportación CSV."},
@@ -153,3 +157,6 @@ for module in (
     reports,
 ):
     app.include_router(module.router)
+
+for router in erp.routers:
+    app.include_router(router)

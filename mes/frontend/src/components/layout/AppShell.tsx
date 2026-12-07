@@ -21,6 +21,8 @@ const NAV: NavItem[] = [
   { to: '/lotes', label: 'Lotes', icon: 'batches', page: 'batches' },
   { to: '/recetas', label: 'Recetas', icon: 'recipes', page: 'recipes' },
   { to: '/inventario', label: 'Inventario', icon: 'inventory', page: 'inventory' },
+  { to: '/compras', label: 'Compras y leche', icon: 'purchases', page: 'purchasing' },
+  { to: '/ventas', label: 'Ventas y despachos', icon: 'sales', page: 'sales' },
   { to: '/calidad', label: 'Calidad', icon: 'quality', page: 'quality' },
   { to: '/alarmas', label: 'Alarmas', icon: 'alarms', page: 'alarms' },
   { to: '/reportes', label: 'Reportes', icon: 'reports', page: 'reports' },

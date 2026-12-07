@@ -14,6 +14,8 @@ const BatchDetailPage = lazy(pageLoaders.batchDetail);
 const RecipesPage = lazy(pageLoaders.recipes);
 const RecipeDetailPage = lazy(pageLoaders.recipeDetail);
 const InventoryPage = lazy(pageLoaders.inventory);
+const PurchasingPage = lazy(pageLoaders.purchasing);
+const SalesPage = lazy(pageLoaders.sales);
 const QualityPage = lazy(pageLoaders.quality);
 const AlarmsPage = lazy(pageLoaders.alarms);
 const ReportsPage = lazy(pageLoaders.reports);
@@ -34,6 +36,8 @@ export default function App() {
             <Route path="recetas" element={<RecipesPage />} />
             <Route path="recetas/:code" element={<RecipeDetailPage />} />
             <Route path="inventario" element={<InventoryPage />} />
+            <Route path="compras" element={<PurchasingPage />} />
+            <Route path="ventas" element={<SalesPage />} />
             <Route path="calidad" element={<QualityPage />} />
             <Route path="alarmas" element={<AlarmsPage />} />
             <Route path="reportes" element={<ReportsPage />} />

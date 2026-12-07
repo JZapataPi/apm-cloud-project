@@ -101,6 +101,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@hacienda.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_NAME: ${ADMIN_NAME:-}
+      # Demo access: the login shows one button per role (admin, operador,
+      # calidad) that signs in without a password. Set DEMO_ACCESS=false
+      # wherever other people can reach the MES.
+      DEMO_ACCESS: ${DEMO_ACCESS:-true}
       # Browser origins allowed to call the API directly (needed only when the
       # frontend is built with a non-empty VITE_API_URL).
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}

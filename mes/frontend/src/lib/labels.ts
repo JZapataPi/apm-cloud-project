@@ -1,6 +1,11 @@
 import type {
   BatchStatus,
   Category,
+  CustomerChannel,
+  MilkResult,
+  PurchaseStatus,
+  SalesStatus,
+  SupplierKind,
   MovementType,
   OrderStatus,
   QualityResult,
@@ -110,3 +115,45 @@ export function movementLabel(type: string | null | undefined): string {
   if (type === 'IN' || type === 'OUT' || type === 'ADJUST') return MOVEMENT_LABEL[type];
   return type || '—';
 }
+
+export const PURCHASE_STATUS: Record<PurchaseStatus, LabelTone> = {
+  DRAFT: { label: 'Borrador', tone: 'neutral' },
+  SENT: { label: 'Enviada', tone: 'info' },
+  RECEIVED: { label: 'Recibida', tone: 'solid' },
+  CANCELLED: { label: 'Cancelada', tone: 'neutral' },
+};
+
+export const PURCHASE_ACTION: Record<PurchaseStatus, string> = {
+  DRAFT: 'Volver a borrador',
+  SENT: 'Enviar al proveedor',
+  RECEIVED: 'Recibir mercancía',
+  CANCELLED: 'Cancelar orden',
+};
+
+export const SALES_STATUS: Record<SalesStatus, LabelTone> = {
+  PENDING: { label: 'Pendiente', tone: 'warning' },
+  DISPATCHED: { label: 'Despachado', tone: 'solid' },
+  CANCELLED: { label: 'Cancelado', tone: 'neutral' },
+};
+
+export const MILK_RESULT: Record<MilkResult, LabelTone> = {
+  ACEPTADA: { label: 'Aceptada', tone: 'solid' },
+  RECHAZADA: { label: 'Rechazada', tone: 'danger' },
+};
+
+export const SUPPLIER_KIND: Record<SupplierKind, string> = {
+  leche: 'Leche cruda',
+  insumos: 'Insumos',
+  empaques: 'Empaques',
+};
+
+export const CUSTOMER_CHANNEL: Record<CustomerChannel, string> = {
+  supermercado: 'Supermercado',
+  tienda: 'Tienda',
+  institucional: 'Institucional',
+  distribuidor: 'Distribuidor',
+};
+
+export const purchaseStatus = (s: string | null | undefined) => lookup(PURCHASE_STATUS, s);
+export const salesStatus = (s: string | null | undefined) => lookup(SALES_STATUS, s);
+export const milkResult = (s: string | null | undefined) => lookup(MILK_RESULT, s);

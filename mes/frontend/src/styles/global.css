@@ -1903,3 +1903,173 @@ dialog.modal::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Demo access (login) -------------------------------------------------- */
+.demo-access {
+  display: grid;
+  gap: 10px;
+}
+
+.demo-access__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.demo-access__roles {
+  display: grid;
+  gap: 8px;
+}
+
+.demo-role {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.demo-role:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.demo-role:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.demo-role:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.demo-role strong {
+  color: var(--dark);
+  font-weight: 600;
+}
+
+.demo-role span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.demo-access__divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.demo-access__divider::before,
+.demo-access__divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- ERP document lines (purchase and sales orders) ----------------------- */
+.doc-lines {
+  display: grid;
+  gap: 8px;
+}
+
+.doc-line {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.doc-line .field {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .doc-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .doc-line .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.doc-total {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--dark);
+}
+
+.doc-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+
+.doc-meta dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.doc-meta dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+}
+
+.milk-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Button that reads as a link (opens a document detail in a modal). */
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--dark);
+}
+
+.link-button:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.link-button.code {
+  white-space: nowrap;
+}
+
+.filters .btn-row {
+  flex-wrap: wrap;
+}
+
+/* Tab panels are grid items of .page: let wide tables scroll inside them. */
+.page > [role='tabpanel'] {
+  min-width: 0;
+}

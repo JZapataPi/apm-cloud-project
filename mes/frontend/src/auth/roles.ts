@@ -17,3 +17,9 @@ export const canWriteQuality = (role: MaybeRole) => role === 'admin' || role ===
 /** Recipe edits and user management. */
 export const canEditRecipes = isAdmin;
 export const canManageUsers = isAdmin;
+
+/** Suppliers, customers, purchase and sales orders. */
+export const canWriteErp = (role: MaybeRole) => role === 'admin' || role === 'operador';
+
+/** Raw-milk reception at the platform (operators and quality). */
+export const canReceiveMilk = (role: MaybeRole) => role === 'admin' || role === 'operador' || role === 'calidad';

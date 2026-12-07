@@ -105,6 +105,20 @@ const PATHS = {
       <path d="M8.5 10.5 5.3 13.7a4 4 0 0 0 5.7 5.7l2-2M4 4l16 16" />
     </>
   ),
+  purchases: (
+    <>
+      <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2" />
+      <circle cx="10" cy="19.5" r="1.3" />
+      <circle cx="17" cy="19.5" r="1.3" />
+    </>
+  ),
+  sales: (
+    <>
+      <path d="M2 6h11v10H2zM13 10h4l3 3v3h-7" />
+      <circle cx="6" cy="18" r="1.8" />
+      <circle cx="16.5" cy="18" r="1.8" />
+    </>
+  ),
   trash: (
     <>
       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />

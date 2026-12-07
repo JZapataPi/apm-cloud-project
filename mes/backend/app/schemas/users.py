@@ -11,6 +11,10 @@ def _normalize_email(value: str) -> str:
     return value.strip().lower()
 
 
+class DemoLoginIn(BaseModel):
+    role: Role
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -4,7 +4,8 @@ MES/ERP ligero para la planta de yogur **Planta la Hacienda** (cliente/tenant),
 desarrollado por **Cremia Automations**. Se conecta al SCADA existente
 (Node-RED + PostgreSQL) leyendo la **misma base de datos compartida**: muestra
 KPIs, lotes, OEE, alarmas e histórico reales, y añade planificación (órdenes de
-producción), inventario, calidad y reportes.
+producción), inventario, calidad, reportes y un ERP ligero: compras con
+recepción de leche cruda, y ventas con despacho de producto terminado.
 
 - **Backend:** FastAPI + SQLAlchemy 2 + psycopg 3 (`mes/backend`).
 - **Frontend:** Vite + React + TypeScript, servido por nginx (`mes/frontend`).
@@ -81,6 +82,7 @@ Los puertos 8000 y 8080 se publican en `MES_BIND_ADDR` (por defecto
 | `ADMIN_EMAIL` | Usuario administrador inicial | `admin@hacienda.local` |
 | `ADMIN_PASSWORD` | Contraseña del admin inicial | aleatoria, se imprime una vez en el log |
 | `ADMIN_NAME` | Nombre del admin inicial | `Administrador` |
+| `DEMO_ACCESS` | Botones de acceso por rol sin contraseña en el login | `true` |
 | `CORS_ORIGINS` | Orígenes del navegador permitidos (separados por coma) | `http://localhost:8080,http://127.0.0.1:8080` |
 | `MQTT_URL` | Opcional, solo lectura; el MVP no se conecta ni publica | vacío |
 | `VITE_API_URL` | URL de la API vista desde el navegador (tiempo de build) | vacío = mismo origen |
@@ -145,6 +147,21 @@ acceso con el grupo de seguridad del ECS. No exponga PostgreSQL.
 
 ---
 
+### Acceso de demostración
+
+Con `DEMO_ACCESS=true` (valor por defecto) el login muestra tres botones:
+**Administrador**, **Operador de línea** y **Analista de calidad**. Cada uno entra
+sin contraseña con el usuario de ese rol. El backend crea al arrancar los
+usuarios `operador@hacienda.local` y `calidad@hacienda.local` con una contraseña
+aleatoria que nadie usa; el botón de administrador usa `ADMIN_EMAIL`. El login con
+correo y contraseña sigue funcionando igual.
+
+Sirve para la demostración local y la sustentación. Donde otras personas puedan
+abrir el MES, ponga `DEMO_ACCESS=false`: los botones desaparecen y
+`POST /api/auth/demo-login` responde 403.
+
+---
+
 ## Roles y permisos
 
 | Acción | admin | operador | calidad |
@@ -153,6 +170,8 @@ acceso con el grupo de seguridad del ECS. No exponga PostgreSQL.
 | Crear/editar órdenes, cambiar estado, vincular/desvincular lotes | ✔ | ✔ | |
 | Crear/editar ítems, registrar movimientos y consumo por lote | ✔ | ✔ | |
 | Registrar controles de calidad | ✔ | | ✔ |
+| Proveedores, clientes, órdenes de compra y pedidos de venta | ✔ | ✔ | |
+| Registrar recepción de leche cruda | ✔ | ✔ | ✔ |
 | Editar recetas (incluida `speed_ref_twin`, con confirmación) | ✔ | | |
 | Gestionar usuarios | ✔ | | |
 
@@ -196,6 +215,17 @@ fecha y hora ISO.
 | `GET/POST /api/inventory/movements` | Movimientos IN/OUT/ADJUST (filtros `item_id`, `type`, `ref`, `from`, `to`) |
 | `GET /api/inventory/stock` | Stock, valor y alertas de bajo mínimo |
 | `POST /api/inventory/consume-batch/{batch_id}` | Salidas según BOM escaladas a lo producido (una vez por lote) |
+| `GET /api/erp/summary` | Órdenes de compra abiertas, pedidos pendientes, leche de 7 días e ítems bajo mínimo |
+| `GET/POST /api/purchasing/suppliers`, `PUT /api/purchasing/suppliers/{id}` | Proveedores (filtros `kind`, `active_only`) |
+| `GET/POST /api/purchasing/orders`, `GET /api/purchasing/orders/{id}` | Órdenes de compra (filtros `status`, `q`) |
+| `PATCH /api/purchasing/orders/{id}/status` | `DRAFT → SENT → RECEIVED`; `CANCELLED` desde las dos primeras. Al recibir, cada línea entra al inventario |
+| `GET /api/purchasing/suggestions` | Ítems bajo el mínimo con la cantidad sugerida (2 × mínimo − stock) |
+| `GET /api/purchasing/milk/limits` | Criterios de aceptación de leche cruda |
+| `GET/POST /api/purchasing/milk` | Recepciones de leche (filtros `result`, `supplier_id`); la aceptada entra a `MP-LECHE` |
+| `GET/POST /api/sales/customers`, `PUT /api/sales/customers/{id}` | Clientes |
+| `GET/POST /api/sales/orders`, `GET /api/sales/orders/{id}` | Pedidos de venta (solo producto terminado) |
+| `PATCH /api/sales/orders/{id}/status` | `PENDING → DISPATCHED` (descuenta el producto terminado; 400 si falta) o `CANCELLED` |
+| `GET /api/auth/demo`, `POST /api/auth/demo-login` | Acceso de demostración (`{role}`), solo con `DEMO_ACCESS=true` |
 | `GET /api/quality/reference` | Rangos de referencia (pH 4.4–4.6, grasa 2.6–3.1 %) |
 | `GET/POST /api/quality/checks` | Controles de calidad (filtros `batch_id`, `result`) |
 | `GET /api/alarms` | Alarmas, solo lectura (filtros `severity`, `active`, `acked`, `code`, `from`, `to`) |
@@ -222,6 +252,9 @@ tablas al arrancar, de forma idempotente (`CREATE TABLE IF NOT EXISTS`):
 - `inventory_items`, `stock_movements`, `recipe_components` (inventario y BOM)
 - `quality_checks` (calidad)
 - `users` (autenticación)
+- `suppliers`, `purchase_orders`, `purchase_order_lines`, `milk_receptions`
+  (compras y recepción de leche)
+- `customers`, `sales_orders`, `sales_order_lines` (ventas y despachos)
 
 Las tablas del SCADA no se alteran. La única escritura sobre ellas es la
 edición de recetas por un admin.
@@ -242,6 +275,35 @@ edición de recetas por un admin.
   para recetas que ya existen en la tabla `recipes`; con un volumen nuevo, si el
   MES arranca antes que el SCADA siembre las recetas, el BOM aparece en el
   siguiente reinicio de `mes-backend`.
+
+---
+
+### Compras, leche y ventas (ERP ligero)
+
+Todo cambio de stock pasa por `stock_movements`, con el código del documento
+como `ref`, así el historial del inventario muestra de dónde vino cada entrada o
+salida:
+
+| Documento | Código | Efecto en inventario |
+|---|---|---|
+| Orden de compra recibida | `OC-AAAAMMDD-NNN` | Entrada de cada línea; actualiza el costo unitario |
+| Recepción de leche aceptada | `RL-AAAAMMDD-NNN` | Entrada de los litros a `MP-LECHE` |
+| Recepción de leche rechazada | `RL-AAAAMMDD-NNN` | Ninguno; queda el registro con el motivo |
+| Pedido despachado | `PV-AAAAMMDD-NNN` | Salida del producto terminado (400 si no alcanza) |
+| Consumo de un lote (`consume-batch`) | id del lote | Salidas del BOM y **entrada del producto terminado** `PT-<receta>` con las unidades empacadas (o producidas si no hay empacadas) |
+
+La última fila une la línea con las ventas: cuando un lote del SCADA termina y
+se registra su consumo, sus unidades quedan disponibles para despachar.
+
+**Criterios de aceptación de leche cruda** (Decreto 616 de 2006): temperatura
+hasta 6 °C (cadena de frío de 4 ± 2 °C), acidez 13–17 °Th (0,13–0,17 % de ácido
+láctico), grasa mínima 3,0 %, densidad 1,030–1,033 g/mL y antibióticos
+negativos. Grasa y densidad son opcionales en el formulario; si se miden, se
+evalúan.
+
+**Semilla:** cinco proveedores (tres de leche, uno de insumos y uno de empaques)
+y cuatro clientes (supermercado, distribuidor, tienda e institucional). Se
+insertan solo si no existe uno con el mismo nombre.
 
 ---
 

@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '../api/client';
-import { getMe, login as loginRequest } from '../api/endpoints';
-import type { User } from '../api/types';
+import { demoLogin, getMe, login as loginRequest } from '../api/endpoints';
+import type { Role, User } from '../api/types';
 import { tokenStore, UNAUTHORIZED_EVENT } from './tokenStore';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
@@ -12,6 +12,7 @@ interface AuthContextValue {
   user: User | null;
   error: unknown;
   login: (email: string, password: string) => Promise<User>;
+  loginAs: (role: Role) => Promise<User>;
   logout: () => void;
   retry: () => void;
 }
@@ -52,6 +53,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const loginAs = useCallback(
+    async (role: Role) => {
+      const res = await demoLogin(role);
+      tokenStore.set(res.access_token);
+      queryClient.setQueryData(ME_QUERY_KEY, res.user);
+      setToken(res.access_token);
+      return res.user;
+    },
+    [queryClient],
+  );
+
   const logout = useCallback(() => {
     tokenStore.clear();
     setToken(null);
@@ -73,8 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const error = me.error;
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, error, login, logout, retry }),
-    [status, user, error, login, logout, retry],
+    () => ({ status, user, error, login, loginAs, logout, retry }),
+    [status, user, error, login, loginAs, logout, retry],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
